@@ -52,6 +52,7 @@ class HttpControllersTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('dashboard'));
         $response->assertStatus(200);
         $response->assertSee('Gayuh Media Informatika');
+        $response->assertSee('images/logo-gayuhnet.png');
         $response->assertSee('Dashboard Logistik & Inventaris');
         $response->assertSee('Total SKU');
     }
@@ -196,7 +197,11 @@ class HttpControllersTest extends TestCase
         $response = $this->get(route('login'));
         $response->assertStatus(200);
         $response->assertSee('Gayuh Media Informatika');
-        $response->assertSee('Masuk Petugas Gudang');
+        $response->assertSee('images/logo-gayuhnet.png');
+        $response->assertSee('Masuk');
+        $response->assertDontSee('Sistem Informasi Inventaris & Logistik Gudang ISP');
+        $response->assertDontSee('Gunakan kredensial akun staf gudang atau administrator');
+        $response->assertDontSee('Akses Cepat (Demo Akun)');
 
         $loginPost = $this->post(route('login'), [
             'email' => 'admin@gayuhmedia.id',

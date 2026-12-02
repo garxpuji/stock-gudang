@@ -31,12 +31,9 @@
     <!-- DOCUMENT CARD -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 md:p-8 space-y-6">
         
-        <!-- Header Dokumen -->
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-6 border-b border-slate-200 gap-4">
             <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold shadow-xs">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16l-4-4m0 0l4-4m-4 4h18M13 8l4-4m0 0l4 4m-4-4v12"></path></svg>
-                </div>
+                <img src="{{ asset('images/logo-gayuhnet.png') }}" alt="Logo Gayuhnet" width="55" height="48" class="h-12 w-auto shrink-0 object-contain">
                 <div>
                     <h2 class="text-lg font-bold text-slate-900 leading-tight">Gayuh Media Informatika</h2>
                     <span class="text-xs text-slate-500 block">Warehouse Inspection & Quality Control Division</span>

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bukti Pengeluaran Barang - {{ $stockOut->transaction_code }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon-gayuhnet.png') }}">
     <style>
         * { box-sizing: border-box; }
         body {
@@ -25,17 +26,11 @@
             margin-bottom: 18px;
         }
         .kop-logo {
-            width: 60px;
+            width: 69px;
             height: 60px;
-            background: #059669;
-            color: white;
-            font-weight: bold;
-            font-size: 24pt;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 8px;
-            margin-right: 15px;
+            object-fit: contain;
+            margin-right: 16px;
+            flex-shrink: 0;
         }
         .kop-text h1 {
             font-size: 16pt;
@@ -121,7 +116,7 @@
         }
 
         .btn-print {
-            background: #059669;
+            background: #047857;
             color: white;
             padding: 10px 20px;
             border: none;
@@ -144,9 +139,8 @@
         <button onclick="window.print()" class="btn-print">&#128424; Cetak Dokumen</button>
     </div>
 
-    <!-- KOP SURAT RESMI -->
     <div class="kop">
-        <div class="kop-logo">G</div>
+        <img src="{{ asset('images/logo-gayuhnet.png') }}" alt="Logo Gayuhnet" width="69" height="60" class="kop-logo">
         <div class="kop-text">
             <h1>PT Gayuh Media Informatika</h1>
             <p>Internet Service Provider & Optical Telecommunication Network</p>

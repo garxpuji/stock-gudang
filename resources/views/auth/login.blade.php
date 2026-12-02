@@ -1,98 +1,101 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full bg-slate-50">
+<html lang="id" class="bg-slate-50">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk Sistem Gudang - Gayuh Media Informatika</title>
+    <title>Masuk - Gayuh Media Informatika</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon-gayuhnet.png') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-full flex items-center justify-center p-4 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
-
-    <div class="w-full max-w-md space-y-6">
-
-        <!-- LOGO & BRANDING -->
-        <div class="text-center space-y-2">
-            <div class="w-14 h-14 rounded-2xl bg-emerald-600 flex items-center justify-center text-white font-bold mx-auto shadow-md ring-8 ring-emerald-50">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
-            </div>
-            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Gayuh Media Informatika</h1>
-            <p class="text-xs text-slate-500 font-medium">Sistem Informasi Inventaris & Logistik Gudang ISP</p>
-        </div>
-
-        <!-- LOGIN CARD -->
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-xl p-8 space-y-6">
-            
-            <div class="border-b border-slate-100 pb-3">
-                <h2 class="text-base font-bold text-slate-900">Masuk Petugas Gudang</h2>
-                <p class="text-xs text-slate-400 mt-0.5">Gunakan kredensial akun staf gudang atau administrator</p>
+<body class="min-h-dvh bg-slate-50 text-slate-900 antialiased selection:bg-emerald-700 selection:text-white">
+    <main class="min-h-dvh flex items-center justify-center px-4 py-8 sm:p-6">
+        <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+            <div class="text-center space-y-4">
+                <img
+                    src="{{ asset('images/logo-gayuhnet.png') }}"
+                    alt="Logo Gayuhnet - Gayuh Media Informatika"
+                    width="129"
+                    height="112"
+                    fetchpriority="high"
+                    decoding="sync"
+                    class="mx-auto h-28 w-auto object-contain"
+                >
+                <h1 class="text-lg font-semibold text-slate-900 tracking-tight">Masuk</h1>
             </div>
 
             @if($errors->any())
-                <div class="p-3 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-xl">
-                    {{ $errors->first() }}
+                <div role="alert" class="flex items-start gap-2.5 p-3 text-sm text-rose-800 bg-rose-50 border border-rose-200 rounded-lg">
+                    <svg class="w-5 h-5 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>{{ $errors->first() }}</span>
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('login') }}" class="space-y-4">
+            <form
+                method="POST"
+                action="{{ route('login') }}"
+                class="space-y-4"
+                x-data="{ submitting: false }"
+                @submit="submitting = true"
+                @pageshow.window="submitting = false"
+            >
                 @csrf
 
                 <div>
-                    <label for="email" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Email Petugas</label>
-                    <input type="email" name="email" id="email" value="{{ old('email') }}" placeholder="nama@gayuhmedia.id" required autofocus class="w-full py-3 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 min-h-[44px]">
+                    <label for="email" class="block text-sm font-medium text-slate-700 mb-1.5">Email</label>
+                    <input
+                        type="email"
+                        name="email"
+                        id="email"
+                        value="{{ old('email') }}"
+                        placeholder="nama@gayuhmedia.id"
+                        autocomplete="username"
+                        inputmode="email"
+                        required
+                        autofocus
+                        @if($errors->has('email')) aria-invalid="true" @endif
+                        class="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm text-slate-900 bg-white border border-slate-500 rounded-lg placeholder:text-slate-500 focus:outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700"
+                    >
                 </div>
 
                 <div>
-                    <label for="password" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Kata Sandi</label>
-                    <input type="password" name="password" id="password" placeholder="Masukkan kata sandi" required class="w-full py-3 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 min-h-[44px]">
+                    <label for="password" class="block text-sm font-medium text-slate-700 mb-1.5">Kata Sandi</label>
+                    <input
+                        type="password"
+                        name="password"
+                        id="password"
+                        placeholder="Masukkan kata sandi"
+                        autocomplete="current-password"
+                        required
+                        @if($errors->has('password')) aria-invalid="true" @endif
+                        class="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm text-slate-900 bg-white border border-slate-500 rounded-lg placeholder:text-slate-500 focus:outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700"
+                    >
                 </div>
 
-                <div class="flex items-center justify-between text-xs pt-1">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" name="remember" class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
-                        <span class="text-slate-600">Ingat sesi saya</span>
-                    </label>
-                </div>
+                <label for="remember" class="inline-flex items-center gap-2.5 min-h-[44px] text-sm text-slate-700 select-none">
+                    <input
+                        type="checkbox"
+                        id="remember"
+                        name="remember"
+                        value="1"
+                        @checked(old('remember'))
+                        class="w-4 h-4 rounded border-slate-500 accent-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+                    >
+                    <span>Ingat saya</span>
+                </label>
 
-                <button type="submit" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm shadow-md transition-all min-h-[44px]">
-                    Masuk ke Sistem Gudang
+                <button
+                    type="submit"
+                    :disabled="submitting"
+                    class="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 disabled:opacity-60 text-white font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+                >
+                    <span x-show="!submitting">Masuk</span>
+                    <span x-show="submitting" x-cloak>Memproses...</span>
                 </button>
             </form>
-
-            @env(['local', 'testing'])
-                <!-- DEMO LOGIN QUICK ACCESS -->
-                <div class="pt-4 border-t border-slate-100 space-y-2">
-                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block text-center">Akses Cepat (Demo Akun)</span>
-                    
-                    <div class="grid grid-cols-2 gap-2">
-                        <form method="POST" action="{{ route('quick-login') }}">
-                            @csrf
-                            <input type="hidden" name="email" value="admin@gayuhmedia.id">
-                            <button type="submit" class="w-full p-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 text-left transition-colors">
-                                <span class="text-xs font-bold text-slate-800 block">Budi Santoso</span>
-                                <span class="text-[10px] text-emerald-700 font-semibold block">Admin Gudang</span>
-                            </button>
-                        </form>
-
-                        <form method="POST" action="{{ route('quick-login') }}">
-                            @csrf
-                            <input type="hidden" name="email" value="tegar@gayuhmedia.id">
-                            <button type="submit" class="w-full p-2.5 rounded-xl border border-slate-200 hover:border-purple-300 hover:bg-purple-50/50 text-left transition-colors">
-                                <span class="text-xs font-bold text-slate-800 block">Tegar Pratama</span>
-                                <span class="text-[10px] text-purple-700 font-semibold block">Principal NOC</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            @endenv
-
         </div>
-
-        <p class="text-center text-xs text-slate-400">
-            &copy; {{ date('Y') }} PT Gayuh Media Informatika &bull; All Rights Reserved
-        </p>
-
-    </div>
-
+    </main>
 </body>
 </html>

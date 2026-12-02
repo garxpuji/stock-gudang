@@ -77,13 +77,13 @@
             margin-bottom: 10px;
         }
         table.data-table th {
-            background-color: #059669;
+            background-color: #047857;
             color: #ffffff;
             font-weight: bold;
             font-size: 7.5pt;
             text-transform: uppercase;
             padding: 6px 5px;
-            border: 1px solid #047857;
+            border: 1px solid #065f46;
             text-align: left;
             vertical-align: middle;
         }
@@ -148,16 +148,20 @@
 </head>
 <body>
 
-    <!-- HEADER LAPORAN -->
     <div class="header-container">
         <table class="header-table">
             <tr>
-                <td style="width: 55%; vertical-align: top;">
+                @if(file_exists(public_path('images/logo-gayuhnet.png')))
+                    <td style="width: 66px; vertical-align: middle; padding-right: 10px;">
+                        <img src="{{ public_path('images/logo-gayuhnet.png') }}" alt="Logo Gayuhnet" width="55" height="48" style="display: block;">
+                    </td>
+                @endif
+                <td style="vertical-align: top;">
                     <div class="company-title">PT GAYUH MEDIA INFORMATIKA</div>
                     <div class="company-sub">Sistem Logistik & Inventaris Gudang ISP</div>
                     <div class="company-desc">Pusat Distribusi Perangkat Aktif, Drop Core Fiber Optic & Operasional Teknisi</div>
                 </td>
-                <td style="width: 45%; vertical-align: top;">
+                <td style="width: 40%; vertical-align: top;">
                     <div class="report-title">@yield('report_title')</div>
                     <div class="meta-text">Dicetak: {{ now()->translatedFormat('d F Y, H:i') }} WIB</div>
                     <div class="meta-text">Petugas: {{ Auth::user()->name ?? 'Admin Gudang' }}</div>
