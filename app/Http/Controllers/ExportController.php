@@ -9,6 +9,9 @@ use App\Models\Location;
 use App\Models\Product;
 use App\Models\ReturnTransaction;
 use App\Models\StockOutTransaction;
+use App\Models\TechnicianTeam;
+use App\Models\Tool;
+use App\Models\ToolAudit;
 use App\Support\SqlLike;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -526,6 +529,202 @@ class ExportController extends Controller
         ]);
 
         $filename = 'Laporan_Barang_Rusak_'.now()->format('Y-m-d_His').'.xlsx';
+
+        return $this->downloadExcelResponse($spreadsheet, $filename);
+    }
+
+    public function exportTools(Request $request): Response
+    {
+        $query = Tool::with(['currentTeam']);
+        $activeFilters = [];
+
+        if ($request->filled('search')) {
+            $search = (string) $request->input('search');
+            $query->search($search);
+            $activeFilters[] = 'Pencarian: "'.$search.'"';
+        }
+
+        if ($request->filled('category')) {
+            $query->where('category', (string) $request->input('category'));
+            $activeFilters[] = 'Kategori: '.$request->input('category');
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', (string) $request->input('status'));
+            $activeFilters[] = 'Status: '.$request->input('status');
+        }
+
+        if ($request->filled('team_id')) {
+            if ($request->input('team_id') === 'warehouse') {
+                $query->whereNull('current_team_id');
+                $activeFilters[] = 'Lokasi: Gudang Utama';
+            } else {
+                $query->where('current_team_id', (int) $request->input('team_id'));
+                $team = TechnicianTeam::find((int) $request->input('team_id'));
+                if ($team) {
+                    $activeFilters[] = 'Tim: '.$team->name;
+                }
+            }
+        }
+
+        $tools = $query->orderBy('asset_code')->limit(self::MAX_EXPORT_ROWS)->get();
+        $type = strtolower((string) $request->input('type', 'excel'));
+
+        Log::info('security.report_exported', [
+            'report' => 'tools',
+            'format' => $type,
+            'rows' => $tools->count(),
+            'user_id' => Auth::id(),
+        ]);
+
+        if ($type === 'pdf') {
+            $filename = 'Laporan_Inventaris_Peralatan_'.now()->format('Y-m-d_His').'.pdf';
+            $pdf = Pdf::loadView('exports.pdf.tools', compact('tools', 'activeFilters'))
+                ->setPaper('a4', 'landscape');
+
+            return $pdf->download($filename);
+        }
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Inventaris Peralatan');
+
+        $headers = [
+            'No',
+            'Kode Aset',
+            'Nama Peralatan',
+            'Kategori',
+            'Merek',
+            'Model',
+            'Serial Number',
+            'Tim Pemegang',
+            'Status',
+            'Kondisi',
+            'Harga Beli (Rp)',
+            'Jadwal Kalibrasi',
+            'Audit Terakhir',
+            'Catatan',
+        ];
+
+        $dataRows = [];
+        $no = 1;
+        foreach ($tools as $tool) {
+            $dataRows[] = [
+                $no++,
+                $tool->asset_code,
+                $tool->name,
+                $tool->category->label(),
+                $tool->brand ?? '-',
+                $tool->model ?? '-',
+                $tool->serial_number ?? '-',
+                $tool->currentTeam?->name ?? 'Gudang Utama',
+                $tool->status->label(),
+                $tool->condition->label(),
+                (float) $tool->purchase_price,
+                $tool->calibration_due_at?->format('Y-m-d') ?? '-',
+                $tool->last_audited_at?->format('Y-m-d H:i') ?? '-',
+                $tool->notes ?? '-',
+            ];
+        }
+
+        $this->buildExcelSheet($sheet, 'LAPORAN INVENTARIS PERALATAN TEKNISI', $headers, $dataRows, [
+            11 => '#,##0',
+        ]);
+
+        $filename = 'Laporan_Inventaris_Peralatan_'.now()->format('Y-m-d_His').'.xlsx';
+
+        return $this->downloadExcelResponse($spreadsheet, $filename);
+    }
+
+    public function exportToolAudits(Request $request): Response
+    {
+        $query = ToolAudit::with(['team', 'auditor', 'items.tool', 'items.resolvedBy']);
+        $activeFilters = [];
+
+        if ($request->filled('search')) {
+            $search = (string) $request->input('search');
+            $query->search($search);
+            $activeFilters[] = 'Pencarian: "'.$search.'"';
+        }
+
+        if ($request->filled('team_id')) {
+            $query->where('technician_team_id', (int) $request->input('team_id'));
+            $team = TechnicianTeam::find((int) $request->input('team_id'));
+            if ($team) {
+                $activeFilters[] = 'Tim: '.$team->name;
+            }
+        }
+
+        if ($request->filled('audit_type')) {
+            $query->where('audit_type', (string) $request->input('audit_type'));
+            $activeFilters[] = 'Jenis: '.$request->input('audit_type');
+        }
+
+        $audits = $query->latest('audited_at')->latest('id')->limit(self::MAX_EXPORT_ROWS)->get();
+        $type = strtolower((string) $request->input('type', 'excel'));
+
+        Log::info('security.report_exported', [
+            'report' => 'tool_audits',
+            'format' => $type,
+            'rows' => $audits->count(),
+            'user_id' => Auth::id(),
+        ]);
+
+        if ($type === 'pdf') {
+            $filename = 'Laporan_Audit_Peralatan_'.now()->format('Y-m-d_His').'.pdf';
+            $pdf = Pdf::loadView('exports.pdf.tool-audits', compact('audits', 'activeFilters'))
+                ->setPaper('a4', 'landscape');
+
+            return $pdf->download($filename);
+        }
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Audit Peralatan');
+
+        $headers = [
+            'No',
+            'Kode Audit',
+            'Tanggal Audit',
+            'Jenis Audit',
+            'Tim Teknisi',
+            'Auditor',
+            'Kode Aset',
+            'Nama Peralatan',
+            'Serial Number',
+            'Keberadaan',
+            'Kondisi Fisik',
+            'Catatan Teknis',
+            'Status Tindak Lanjut',
+            'Catatan Tindak Lanjut',
+        ];
+
+        $dataRows = [];
+        $no = 1;
+        foreach ($audits as $audit) {
+            foreach ($audit->items as $item) {
+                $dataRows[] = [
+                    $no++,
+                    $audit->audit_code,
+                    $audit->audited_at->format('Y-m-d H:i'),
+                    $audit->audit_type->label(),
+                    $audit->team?->name ?? '-',
+                    $audit->auditor?->name ?? '-',
+                    $item->tool?->asset_code ?? '-',
+                    $item->tool?->name ?? '-',
+                    $item->tool?->serial_number ?? '-',
+                    $item->presence_status->label(),
+                    $item->condition_status?->label() ?? '-',
+                    $item->technical_notes ?? '-',
+                    $item->followup_status->label(),
+                    $item->followup_notes ?? '-',
+                ];
+            }
+        }
+
+        $this->buildExcelSheet($sheet, 'LAPORAN AUDIT PERALATAN TEKNISI', $headers, $dataRows);
+
+        $filename = 'Laporan_Audit_Peralatan_'.now()->format('Y-m-d_His').'.xlsx';
 
         return $this->downloadExcelResponse($spreadsheet, $filename);
     }

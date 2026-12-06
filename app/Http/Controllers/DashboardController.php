@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\DamagedActionTaken;
 use App\Enums\RecipientType;
+use App\Enums\ToolStatus;
 use App\Models\Category;
 use App\Models\DamagedGood;
 use App\Models\Product;
@@ -11,6 +12,10 @@ use App\Models\ReturnTransaction;
 use App\Models\StockInTransaction;
 use App\Models\StockMutation;
 use App\Models\StockOutTransaction;
+use App\Models\TechnicianTeam;
+use App\Models\Tool;
+use App\Models\ToolAudit;
+use App\Models\ToolAuditItem;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -77,6 +82,23 @@ class DashboardController extends Controller
                 ];
             });
 
+        $totalToolsCount = Tool::count();
+        $assignedToolsCount = Tool::where('status', ToolStatus::ASSIGNED)->count();
+        $pendingToolAuditIssues = ToolAuditItem::pendingFollowup()->count();
+        $activeTeamsCount = TechnicianTeam::active()->count();
+        $auditedTeamIdsThisMonth = ToolAudit::where('audited_at', '>=', $startOfMonth)
+            ->distinct()
+            ->pluck('technician_team_id');
+        $teamsAuditedThisMonth = $auditedTeamIdsThisMonth->count();
+
+        $unauditedTeamsThisMonth = TechnicianTeam::active()
+            ->withCount(['activeTools as held_tools_count'])
+            ->whereHas('activeTools')
+            ->whereNotIn('id', $auditedTeamIdsThisMonth)
+            ->orderBy('name')
+            ->take(5)
+            ->get();
+
         return view('dashboard.index', compact(
             'totalProducts',
             'totalActiveStockSum',
@@ -90,7 +112,13 @@ class DashboardController extends Controller
             'pendingDamagedGoods',
             'recentDispatches',
             'recentMutations',
-            'categoriesBreakdown'
+            'categoriesBreakdown',
+            'totalToolsCount',
+            'assignedToolsCount',
+            'pendingToolAuditIssues',
+            'activeTeamsCount',
+            'teamsAuditedThisMonth',
+            'unauditedTeamsThisMonth'
         ));
     }
 }

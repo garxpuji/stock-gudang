@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\DamagedGood;
+use App\Models\ToolAuditItem;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -45,6 +46,11 @@ class AppServiceProvider extends ServiceProvider
                     'nav.pending_damaged_count',
                     30,
                     fn (): int => DamagedGood::where('action_taken', 'PENDING')->count(),
+                )),
+                'pendingToolAuditIssues' => once(fn (): int => Cache::remember(
+                    'nav.pending_tool_audit_issues',
+                    30,
+                    fn (): int => ToolAuditItem::pendingFollowup()->count(),
                 )),
                 'totalUserCount' => once(fn (): int => Auth::user()?->isSuperAdmin()
                     ? Cache::remember('nav.total_users_count', 60, fn (): int => User::count())

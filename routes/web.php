@@ -13,6 +13,9 @@ use App\Http\Controllers\StockMutationController;
 use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\StockOutController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TechnicianTeamController;
+use App\Http\Controllers\ToolAuditController;
+use App\Http\Controllers\ToolController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -48,11 +51,26 @@ Route::middleware(['web', 'auth', 'active'])->group(function () {
         Route::resource('units', UnitController::class)->except(['show']);
         Route::resource('locations', LocationController::class)->except(['show']);
         Route::resource('suppliers', SupplierController::class)->except(['show']);
+        Route::resource('technician-teams', TechnicianTeamController::class)->except(['show']);
+
+        // Write routes registered before tools/{tool} so /tools/create does not collide
+        Route::resource('tools', ToolController::class)->except(['index', 'show']);
+        Route::post('tool-audits/items/{toolAuditItem}/resolve', [ToolAuditController::class, 'resolveItem'])->name('tool-audits.items.resolve');
     });
 
     // Operasional Harian Gudang (Superadmin, Admin Gudang & Staff Gudang)
     Route::middleware('role:superadmin,admin_gudang,staff_gudang')->group(function () {
         Route::resource('products', ProductController::class)->only(['index', 'show']);
+
+        Route::resource('tools', ToolController::class)->only(['index', 'show']);
+        Route::post('tools/{tool}/assign', [ToolController::class, 'assign'])->name('tools.assign');
+        Route::post('tools/{tool}/return', [ToolController::class, 'returnToWarehouse'])->name('tools.return');
+        Route::get('tool-assignments/{assignment}/print', [ToolController::class, 'printBast'])->name('tool-assignments.print');
+
+        Route::get('tool-audits/team-tools/{technicianTeam}', [ToolAuditController::class, 'teamTools'])->name('tool-audits.team-tools');
+        Route::get('tool-audits/items/{toolAuditItem}/photo', [ToolAuditController::class, 'photo'])->name('tool-audits.items.photo');
+        Route::get('tool-audits/{toolAudit}/print', [ToolAuditController::class, 'print'])->name('tool-audits.print');
+        Route::resource('tool-audits', ToolAuditController::class)->only(['index', 'create', 'store', 'show']);
 
         Route::resource('stock-in', StockInController::class)->except(['edit', 'update', 'destroy']);
 
@@ -72,6 +90,8 @@ Route::middleware(['web', 'auth', 'active'])->group(function () {
             Route::get('/stock-out', [ExportController::class, 'exportStockOut'])->name('stock-out');
             Route::get('/returns', [ExportController::class, 'exportReturns'])->name('returns');
             Route::get('/damaged-goods', [ExportController::class, 'exportDamagedGoods'])->name('damaged-goods');
+            Route::get('/tools', [ExportController::class, 'exportTools'])->name('tools');
+            Route::get('/tool-audits', [ExportController::class, 'exportToolAudits'])->name('tool-audits');
         });
     });
 });

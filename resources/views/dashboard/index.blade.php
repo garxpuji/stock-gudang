@@ -74,6 +74,20 @@
                                 <a href="{{ route('export.damaged-goods', ['type' => 'pdf']) }}" target="_blank" class="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-semibold border border-slate-200 hover:bg-slate-200">PDF</a>
                             </div>
                         </div>
+                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
+                            <span class="font-semibold text-slate-800">Inventaris Alat</span>
+                            <div class="flex items-center gap-1.5">
+                                <a href="{{ route('export.tools', ['type' => 'excel']) }}" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 hover:bg-emerald-100">Excel</a>
+                                <a href="{{ route('export.tools', ['type' => 'pdf']) }}" target="_blank" class="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-semibold border border-slate-200 hover:bg-slate-200">PDF</a>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
+                            <span class="font-semibold text-slate-800">Audit Peralatan</span>
+                            <div class="flex items-center gap-1.5">
+                                <a href="{{ route('export.tool-audits', ['type' => 'excel']) }}" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 hover:bg-emerald-100">Excel</a>
+                                <a href="{{ route('export.tool-audits', ['type' => 'pdf']) }}" target="_blank" class="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-semibold border border-slate-200 hover:bg-slate-200">PDF</a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -178,6 +192,51 @@
             </div>
         </div>
 
+    </div>
+
+    <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900">Status Audit Peralatan Teknisi</h2>
+                <p class="text-xs text-slate-600 mt-0.5">
+                    {{ number_format($assignedToolsCount) }} dari {{ number_format($totalToolsCount) }} alat dipegang tim &bull;
+                    {{ $teamsAuditedThisMonth }}/{{ $activeTeamsCount }} tim aktif sudah diaudit bulan ini
+                    @if($pendingToolAuditIssues > 0)
+                    &bull; <a href="{{ route('tool-audits.index', ['only_open' => '1']) }}" class="font-bold text-rose-800 underline">{{ $pendingToolAuditIssues }} temuan belum tuntas</a>
+                    @endif
+                </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('tools.index') }}" class="text-xs font-semibold text-slate-700 hover:text-emerald-800 py-1 px-2">Inventaris Alat</a>
+                <a href="{{ route('tool-audits.create') }}" class="inline-flex items-center justify-center px-3 py-2 min-h-[44px] rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition-colors">
+                    Catat Audit Tim
+                </a>
+            </div>
+        </div>
+
+        @if($unauditedTeamsThisMonth->isNotEmpty())
+        <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+            @foreach($unauditedTeamsThisMonth as $team)
+            <div class="px-4 py-3 flex items-center justify-between gap-3 bg-slate-50/50 hover:bg-slate-50">
+                <div class="min-w-0">
+                    <div class="text-sm font-semibold text-slate-900 truncate">{{ $team->name }}</div>
+                    <div class="text-xs text-slate-600">Koordinator: {{ $team->leader_name }} &bull; {{ $team->held_tools_count }} alat aktif belum diaudit bulan ini</div>
+                </div>
+                <a href="{{ route('tool-audits.create', ['team_id' => $team->id]) }}" class="inline-flex items-center justify-center px-3 py-2 min-h-[44px] rounded-lg bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 font-semibold text-xs shrink-0 transition-colors">
+                    Audit Sekarang
+                </a>
+            </div>
+            @endforeach
+        </div>
+        @else
+        <p class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+            @if($totalToolsCount === 0)
+                Belum ada peralatan teknisi yang didaftarkan. Mulai dengan mendaftarkan tim di Master Data lalu tambahkan peralatan kerja.
+            @else
+                Seluruh tim aktif yang memegang peralatan sudah diaudit pada bulan ini.
+            @endif
+        </p>
+        @endif
     </div>
 
     <!-- RINGKASAN KATEGORI BARANG -->
