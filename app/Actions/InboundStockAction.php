@@ -4,8 +4,8 @@ namespace App\Actions;
 
 use App\Enums\MutationType;
 use App\Enums\SerialStatus;
+use App\Exceptions\InvalidSerialException;
 use App\Models\Product;
-use App\Models\ProductSerial;
 use App\Models\StockInItem;
 use App\Models\StockInTransaction;
 use App\Models\StockMutation;
@@ -51,6 +51,31 @@ class InboundStockAction
                     ->lockForUpdate()
                     ->firstOrFail();
 
+                $serials = $this->serialsFromItem($item);
+                if ($product->has_serial_number && floor($qty) !== $qty) {
+                    throw new InvalidSerialException("Jumlah masuk untuk '{$product->name}' harus berupa bilangan bulat.");
+                }
+
+                if ($product->has_serial_number && count($serials) !== (int) $qty) {
+                    throw new InvalidSerialException("Isi {$qty} nomor seri untuk '{$product->name}', satu per unit. Nomor seri yang diisi: ".count($serials).'.');
+                }
+
+                foreach ($serials as $attributes) {
+                    $serial = $product->serials()->lockForUpdate()->firstOrNew([
+                        'serial_number' => $attributes['serial_number'],
+                    ]);
+
+                    if ($product->has_serial_number && $serial->exists) {
+                        throw new InvalidSerialException("Nomor seri '{$serial->serial_number}' sudah terdaftar untuk '{$product->name}'. Periksa kembali nomor seri yang diisi.");
+                    }
+
+                    unset($attributes['serial_number']);
+                    $serial->fill($attributes + [
+                        'status' => SerialStatus::AVAILABLE,
+                        'notes' => 'Penerimaan masuk via '.$code,
+                    ])->save();
+                }
+
                 $previousStock = (float) $product->stock;
                 $newStock = $previousStock + $qty;
 
@@ -60,63 +85,13 @@ class InboundStockAction
                 }
                 $product->save();
 
-                $serialsString = null;
-                $snList = [];
-
-                if (! empty($item['serials']) && is_array($item['serials'])) {
-                    foreach ($item['serials'] as $snData) {
-                        $sn = is_array($snData) ? trim($snData['serial_number'] ?? '') : trim((string) $snData);
-                        $mac = is_array($snData) ? trim($snData['mac_address'] ?? '') : null;
-
-                        if (! empty($sn)) {
-                            ProductSerial::updateOrCreate(
-                                [
-                                    'product_id' => $product->id,
-                                    'serial_number' => $sn,
-                                ],
-                                [
-                                    'mac_address' => ! empty($mac) ? $mac : null,
-                                    'status' => SerialStatus::AVAILABLE,
-                                    'notes' => 'Penerimaan masuk via '.$code,
-                                ]
-                            );
-                            $snList[] = $sn;
-                        }
-                    }
-                } elseif (! empty($item['serial_numbers'])) {
-                    $rawSerials = is_array($item['serial_numbers'])
-                        ? $item['serial_numbers']
-                        : preg_split('/[\r\n,;]+/', (string) $item['serial_numbers'], -1, PREG_SPLIT_NO_EMPTY);
-
-                    foreach ($rawSerials as $rawSn) {
-                        $sn = trim((string) $rawSn);
-                        if (! empty($sn)) {
-                            ProductSerial::updateOrCreate(
-                                [
-                                    'product_id' => $product->id,
-                                    'serial_number' => $sn,
-                                ],
-                                [
-                                    'status' => SerialStatus::AVAILABLE,
-                                    'notes' => 'Penerimaan masuk via '.$code,
-                                ]
-                            );
-                            $snList[] = $sn;
-                        }
-                    }
-                }
-
-                if (! empty($snList)) {
-                    $serialsString = implode(', ', $snList);
-                }
-
                 StockInItem::create([
                     'stock_in_transaction_id' => $transaction->id,
                     'product_id' => $product->id,
                     'qty' => $qty,
                     'cost_price' => $costPrice,
                     'subtotal' => $subtotal,
-                    'serial_numbers' => $serialsString,
+                    'serial_numbers' => $serials === [] ? null : implode(', ', array_column($serials, 'serial_number')),
                     'notes' => $item['notes'] ?? null,
                 ]);
 
@@ -133,7 +108,7 @@ class InboundStockAction
                     'reference_table' => 'stock_in_transactions',
                     'reference_id' => $transaction->id,
                     'reference_ticket_no' => $data['po_number'] ?? ($data['vendor_delivery_order_no'] ?? null),
-                    'remarks' => "Barang Masuk Inbound [{$code}] dari ".($data['supplier_name'] ?? 'Vendor').($data['vendor_delivery_order_no'] ? " (SJ: {$data['vendor_delivery_order_no']})" : ''),
+                    'remarks' => "Barang Masuk Inbound [{$code}] dari ".($data['supplier_name'] ?? 'Vendor').(! empty($data['vendor_delivery_order_no']) ? " (SJ: {$data['vendor_delivery_order_no']})" : ''),
                 ]);
 
                 $totalItems += 1;
@@ -147,5 +122,31 @@ class InboundStockAction
 
             return $transaction->load(['items.product', 'supplier', 'receivedBy']);
         }, 3);
+    }
+
+    /**
+     * @return list<array{serial_number: string, mac_address?: string|null}>
+     */
+    private function serialsFromItem(array $item): array
+    {
+        $hasStructuredSerials = ! empty($item['serials']) && is_array($item['serials']);
+        $input = $hasStructuredSerials ? $item['serials'] : ($item['serial_numbers'] ?? []);
+        $values = is_array($input) ? $input : preg_split('/[\r\n,;]+/', (string) $input);
+        $serials = [];
+
+        foreach ($values as $value) {
+            $number = trim((string) (is_array($value) ? ($value['serial_number'] ?? '') : $value));
+            if ($number === '') {
+                continue;
+            }
+
+            $attributes = ['serial_number' => $number];
+            if ($hasStructuredSerials) {
+                $attributes['mac_address'] = trim((string) ($value['mac_address'] ?? '')) ?: null;
+            }
+            $serials[] = $attributes;
+        }
+
+        return $serials;
     }
 }

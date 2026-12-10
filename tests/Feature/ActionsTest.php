@@ -66,7 +66,7 @@ class ActionsTest extends TestCase
             'items' => [
                 [
                     'product_id' => $product->id,
-                    'qty' => 10,
+                    'qty' => 2,
                     'cost_price' => 290000,
                     'serials' => [
                         ['serial_number' => 'ZTE-NEW-001', 'mac_address' => '00:11:22:33:44:01'],
@@ -78,7 +78,7 @@ class ActionsTest extends TestCase
 
         $this->assertNotNull($transaction);
         $product->refresh();
-        $this->assertEquals($initialStock + 10, (float) $product->stock);
+        $this->assertEquals($initialStock + 2, (float) $product->stock);
 
         // Check serial created
         $serial = ProductSerial::where('serial_number', 'ZTE-NEW-001')->first();
@@ -89,7 +89,7 @@ class ActionsTest extends TestCase
         $mutation = StockMutation::where('reference_ticket_no', 'PO-TEST-001')->first();
         $this->assertNotNull($mutation);
         $this->assertEquals(MutationType::INBOUND, $mutation->mutation_type);
-        $this->assertEquals(10, (float) $mutation->qty);
+        $this->assertEquals(2, (float) $mutation->qty);
     }
 
     public function test_outbound_stock_action_deducts_stock_and_validates_limits(): void

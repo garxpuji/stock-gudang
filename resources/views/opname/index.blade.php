@@ -20,25 +20,58 @@
     <!-- SEARCH BAR -->
     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <form method="GET" action="{{ route('opname.index') }}" class="flex items-center gap-2.5">
-            <div class="flex-1 relative">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama barang, SKU, barcode, atau serial number..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
+            <div class="min-w-0 flex-1 relative">
+                <input type="text" name="search" value="{{ request('search') }}" aria-label="Cari nama barang, SKU, barcode, atau nomor seri" placeholder="Cari nama barang, SKU, barcode, atau serial number..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </div>
             </div>
-            <button type="submit" class="px-4 py-2 min-h-[44px] bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl cursor-pointer">
+            <button type="submit" class="shrink-0 px-4 py-2 min-h-[44px] bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl cursor-pointer">
                 Cari
             </button>
             @if(request('search'))
-                <a href="{{ route('opname.index') }}" class="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600" title="Reset Pencarian">
+                <a href="{{ route('opname.index') }}" class="shrink-0 p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600" title="Reset Pencarian" aria-label="Reset Pencarian">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </a>
             @endif
         </form>
     </div>
 
-    <!-- TABEL REKONSILIASI STOK -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+    <div class="grid gap-3 sm:grid-cols-2 lg:hidden">
+        @forelse($products as $prod)
+            <article class="min-w-0 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                <div class="space-y-1">
+                    <h2 class="text-base font-bold text-slate-900 wrap-break-word">{{ $prod->name }}</h2>
+                    <p class="text-xs text-slate-600 wrap-break-word"><span class="font-mono">{{ $prod->sku }}</span> &bull; {{ $prod->category?->name ?? 'Gudang' }}</p>
+                    <p class="text-sm text-slate-700 wrap-break-word">{{ $prod->location?->name ?? 'Gudang Utama' }}</p>
+                </div>
+
+                <dl class="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+                    <div class="min-w-0">
+                        <dt class="text-xs text-slate-600">Stok Sistem (Aktif)</dt>
+                        <dd class="font-mono font-bold text-slate-900 wrap-break-word">{{ $prod->formatted_stock }}</dd>
+                    </div>
+                    <div class="min-w-0">
+                        <dt class="text-xs text-slate-600">Stok Karantina</dt>
+                        <dd class="font-mono font-bold text-slate-900 wrap-break-word">{{ $prod->formatted_damaged_stock }}</dd>
+                    </div>
+                </dl>
+
+                <div class="mt-auto flex flex-wrap items-center justify-between gap-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border {{ $prod->status_badge }}">
+                        {{ $prod->status_label }}
+                    </span>
+                    <a href="{{ route('opname.create', ['product_id' => $prod->id]) }}" class="inline-flex min-h-[44px] items-center px-3 py-2 rounded-lg text-sm font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 focus-visible:outline-2 focus-visible:outline-emerald-700" aria-label="Sesuaikan fisik {{ $prod->name }}">
+                        Sesuaikan Fisik
+                    </a>
+                </div>
+            </article>
+        @empty
+            <p class="p-6 text-center text-sm text-slate-600 bg-white border border-slate-200 rounded-xl sm:col-span-2">Tidak ada data barang yang sesuai dengan pencarian.</p>
+        @endforelse
+    </div>
+
+    <div class="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-slate-600">
                 <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
@@ -90,12 +123,13 @@
             </table>
         </div>
 
-        @if($products->hasPages())
-            <div class="p-4 px-6 border-t border-slate-200 bg-slate-50/50">
-                {{ $products->links() }}
-            </div>
-        @endif
     </div>
+
+    @if($products->hasPages())
+        <div class="p-4 rounded-xl border border-slate-200 bg-white">
+            {{ $products->links() }}
+        </div>
+    @endif
 
 </div>
 @endsection

@@ -3,7 +3,7 @@
 @section('title', 'Loket Pengeluaran Barang')
 
 @section('content')
-<div class="max-w-3xl mx-auto space-y-5" x-data="outboundForm()">
+<div class="max-w-3xl mx-auto space-y-5" x-data="outboundForm(@js(old('recipient_type', 'TEKNISI')), @js(array_values((array) old('items', []))))">
 
     <!-- HEADER -->
     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
@@ -15,6 +15,11 @@
             Riwayat Keluar
         </a>
     </div>
+
+    <p class="text-sm text-slate-600">
+        Untuk meminjamkan peralatan dengan kode aset, catat serah terima di
+        <a href="{{ route('tools.index') }}" class="font-semibold text-emerald-800 underline underline-offset-2">Inventaris Alat</a>.
+    </p>
 
     <form method="POST" action="{{ route('stock-out.store') }}" class="space-y-5">
         @csrf
@@ -65,13 +70,12 @@
                     <div class="flex flex-wrap gap-1.5 mt-2">
                         <button type="button" @click="document.getElementById('purpose').value = 'Pasang Baru (PSB) Pelanggan FTTH'" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 min-h-[36px] rounded-lg cursor-pointer">PSB Pelanggan</button>
                         <button type="button" @click="document.getElementById('purpose').value = 'Perbaikan Gangguan Jaringan'" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 min-h-[36px] rounded-lg cursor-pointer">Perbaikan Gangguan</button>
-                        <button type="button" @click="document.getElementById('purpose').value = 'Peminjaman Alat Kerja'" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 min-h-[36px] rounded-lg cursor-pointer">Peminjaman Alat</button>
                     </div>
                 </div>
             </div>
 
             <!-- KOLOM OPSIONAL (DILIPAT AGAR FORM TETAP RINGKAS) -->
-            <details class="pt-2 border-t border-slate-100 group">
+            <details class="pt-2 border-t border-slate-100 group" @if(old('reference_ticket_no') || old('recipient_phone') || old('keterangan_pengeluaran') || $errors->has('transaction_date')) open @endif>
                 <summary class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer py-2 select-none list-none flex items-center gap-1.5">
                     <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
@@ -115,10 +119,10 @@
                             <!-- Pilih Barang -->
                             <div class="sm:col-span-8">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Barang <span class="text-rose-600">*</span></label>
-                                <select :name="'items[' + index + '][product_id]'" x-model="item.product_id" @change="onProductChange(index)" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
+                                <select :name="'items[' + index + '][product_id]'" x-model="item.product_id" @change="item.serial_ids = []" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
                                     <option value="">-- Pilih Barang --</option>
                                     @foreach($products as $p)
-                                    <option value="{{ $p->id }}" data-stock="{{ (float)$p->stock }}" data-unit="{{ $p->unit?->abbreviation ?? 'Unit' }}" data-has-sn="{{ $p->has_serial_number ? '1' : '0' }}">
+                                    <option value="{{ $p->id }}">
                                         {{ $p->name }} (Stok: {{ $p->formatted_stock }})
                                     </option>
                                     @endforeach
@@ -128,9 +132,9 @@
                             <!-- Jumlah -->
                             <div class="sm:col-span-3">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">
-                                    Jumlah <span x-text="item.unit ? '(' + item.unit + ')' : ''"></span> <span class="text-rose-600">*</span>
+                                    Jumlah <span x-text="products[item.product_id] ? '(' + products[item.product_id].unit + ')' : ''"></span> <span class="text-rose-600">*</span>
                                 </label>
-                                <input type="number" step="any" min="0.01" :max="item.max_stock || null" :name="'items[' + index + '][qty]'" x-model="item.qty" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl font-mono font-bold min-h-[44px]">
+                                <input type="number" step="any" min="0.01" :max="products[item.product_id]?.stock ?? null" :name="'items[' + index + '][qty]'" x-model="item.qty" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl font-mono font-bold min-h-[44px]">
                             </div>
 
                             <!-- Hapus Baris -->
@@ -142,14 +146,12 @@
                         </div>
 
                         <!-- Pilih Serial Number jika perangkat ber-SN -->
-                        <div x-show="item.has_sn" class="pt-2 border-t border-slate-200">
-                            <label class="block text-xs font-semibold text-slate-800 mb-1.5">
-                                Pilih Serial Number (Centang sesuai jumlah keluar)
-                            </label>
+                        <fieldset x-show="hasSerials(item.product_id)" class="pt-2 border-t border-slate-200">
+                            <legend class="text-xs font-semibold text-slate-800 mb-1.5">Pilih nomor seri sesuai jumlah keluar</legend>
                             <div class="max-h-36 overflow-y-auto bg-white p-2.5 rounded-xl border border-slate-200 space-y-1">
                                 <template x-for="sn in getAvailableSerials(item.product_id)" :key="sn.id">
                                     <label class="flex items-center gap-2.5 p-2 hover:bg-slate-50 rounded-lg cursor-pointer text-xs min-h-[40px]">
-                                        <input type="checkbox" :name="'items[' + index + '][serial_ids][]'" :value="sn.id" class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
+                                        <input type="checkbox" :name="'items[' + index + '][serial_ids][]'" :value="String(sn.id)" x-model="item.serial_ids" class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
                                         <span class="font-mono font-bold text-slate-900" x-text="sn.serial_number"></span>
                                         <span class="text-slate-500 font-mono" x-show="sn.mac_address" x-text="'(' + sn.mac_address + ')'"></span>
                                     </label>
@@ -158,7 +160,7 @@
                                     Tidak ada Serial Number berstatus tersedia untuk barang ini.
                                 </div>
                             </div>
-                        </div>
+                        </fieldset>
                     </div>
                 </template>
             </div>
@@ -187,6 +189,10 @@ return [
 ])->values()->all(),
 ];
 });
+$productDetails = $products->mapWithKeys(fn ($product) => [$product->id => [
+    'unit' => $product->unit?->abbreviation ?? 'Unit',
+    'stock' => (float) $product->stock,
+]]);
 @endphp
 <script id="outbound-serials-json" type="application/json">@json($serialsMap)</script>
 
@@ -194,47 +200,37 @@ return [
 <script>
     const allProductsSerials = JSON.parse(document.getElementById('outbound-serials-json')?.textContent || '{}');
 
-    function outboundForm() {
+    function outboundForm(recipientType, oldItems) {
+        const newItem = (values = {}) => {
+            const productId = String(values?.product_id ?? '');
+            const selectedIds = Object.values(values?.serial_ids ?? {}).map(String);
+
+            return {
+                product_id: productId,
+                qty: values?.qty ?? 1,
+                serial_ids: (allProductsSerials[productId] ?? [])
+                    .map(serial => String(serial.id))
+                    .filter(id => selectedIds.includes(id)),
+            };
+        };
+
         return {
-            recipientType: 'TEKNISI',
-            items: [{
-                product_id: '',
-                qty: 1,
-                unit: '',
-                max_stock: 0,
-                has_sn: false
-            }],
+            recipientType,
+            products: @js($productDetails),
+            items: oldItems.length ? oldItems.map(newItem) : [newItem()],
             addItem() {
-                this.items.push({
-                    product_id: '',
-                    qty: 1,
-                    unit: '',
-                    max_stock: 0,
-                    has_sn: false
-                });
+                this.items.push(newItem());
             },
             removeItem(index) {
                 if (this.items.length > 1) {
                     this.items.splice(index, 1);
                 }
             },
-            onProductChange(index) {
-                const selectEl = document.querySelectorAll("select[name*='[product_id]']")[index];
-                if (!selectEl) return;
-                const opt = selectEl.options[selectEl.selectedIndex];
-                if (opt && opt.value) {
-                    this.items[index].max_stock = parseFloat(opt.getAttribute('data-stock') || 0);
-                    this.items[index].unit = opt.getAttribute('data-unit') || '';
-                    this.items[index].has_sn = opt.getAttribute('data-has-sn') === '1';
-                } else {
-                    this.items[index].max_stock = 0;
-                    this.items[index].unit = '';
-                    this.items[index].has_sn = false;
-                }
+            hasSerials(productId) {
+                return Object.hasOwn(allProductsSerials, productId);
             },
             getAvailableSerials(productId) {
-                if (!productId || !allProductsSerials[productId]) return [];
-                return allProductsSerials[productId];
+                return this.hasSerials(productId) ? allProductsSerials[productId] : [];
             }
         };
     }

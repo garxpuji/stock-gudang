@@ -16,6 +16,12 @@
         </a>
     </div>
 
+    <p class="text-sm text-slate-600">
+        Untuk mengembalikan peralatan dengan kode aset, buka
+        <a href="{{ route('tools.index') }}" class="font-semibold text-emerald-800 underline underline-offset-2">Inventaris Alat</a>
+        lalu pilih <strong>Kembalikan ke Gudang</strong> di detail alat.
+    </p>
+
     <form method="POST" action="{{ route('returns.store') }}" enctype="multipart/form-data" class="space-y-5">
         @csrf
 
@@ -38,7 +44,7 @@
                     <select name="return_category" id="return_category" required class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
                         <option value="Sisa Material Proyek PSB">Sisa Material Proyek</option>
                         <option value="Bongkaran Pelanggan (Dismantle Cacat)">Bongkaran / Tarikan Pelanggan (Dismantle)</option>
-                        <option value="Pengembalian Alat Kerja (Tools)">Pengembalian Alat Kerja</option>
+                        <option value="Pengembalian Alat Kerja (Tools)">Pengembalian Alat dari Katalog Stok</option>
                         <option value="Pengembalian Perangkat PoP / Kantor">Pengembalian Perangkat Kantor / PoP</option>
                     </select>
                 </div>

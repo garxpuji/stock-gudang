@@ -24,6 +24,7 @@ use Database\Seeders\UserSeeder;
 use Illuminate\Support\Facades\Hash;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class HttpControllersTest extends TestCase
@@ -70,6 +71,41 @@ class HttpControllersTest extends TestCase
         $responseShow->assertStatus(200);
         $responseShow->assertSee($product->name);
         $responseShow->assertSee('Inventaris Serial Number', false);
+    }
+
+    #[TestWith([2, '', 'Isi 2 nomor seri'])]
+    #[TestWith([2, 'UX-IN-001', 'Nomor seri yang diisi: 1'])]
+    #[TestWith([1.5, 'UX-IN-001', 'harus berupa bilangan bulat'])]
+    #[TestWith([2, 'UX-IN-001, UX-IN-001', 'sudah terdaftar'])]
+    #[TestWith([1, 'ZTEGCA881008', 'sudah terdaftar'])]
+    public function test_inbound_rolls_back_receipt_with_invalid_serials(float $qty, string $serials, string $message): void
+    {
+        $product = Product::where('sku', 'ONT-ZTE-F609')->firstOrFail();
+        $material = Product::where('sku', 'CLP-HOOK-S')->firstOrFail();
+        $initialProductStock = $product->stock;
+        $initialMaterialStock = $material->stock;
+        $existingSerial = $product->serials()->where('serial_number', 'ZTEGCA881008')->firstOrFail();
+        $initialSerialStatus = $existingSerial->status;
+
+        $response = $this->actingAs($this->admin)->from(route('stock-in.create'))->post(route('stock-in.store'), [
+            'po_number' => 'PO-INVALID-SERIAL',
+            'transaction_date' => now()->toDateString(),
+            'items' => [
+                ['product_id' => $material->id, 'qty' => 1],
+                ['product_id' => $product->id, 'qty' => $qty, 'serial_numbers' => $serials],
+            ],
+        ]);
+
+        $response->assertRedirect(route('stock-in.create'));
+        $response->assertSessionHas('error', fn (string $error): bool => str_contains($error, $message));
+        $response->assertSessionHasInput('items.1.product_id', $product->id);
+        $response->assertSessionHasInput('items.1.qty', $qty);
+        $this->assertSame($initialProductStock, $product->refresh()->stock);
+        $this->assertSame($initialMaterialStock, $material->refresh()->stock);
+        $this->assertSame($initialSerialStatus, $existingSerial->refresh()->status);
+        $this->assertDatabaseMissing('stock_in_transactions', ['po_number' => 'PO-INVALID-SERIAL']);
+        $this->assertDatabaseMissing('stock_mutations', ['reference_ticket_no' => 'PO-INVALID-SERIAL']);
+        $this->assertDatabaseMissing('product_serials', ['serial_number' => 'UX-IN-001']);
     }
 
     public function test_stock_out_flow_and_print_view(): void
