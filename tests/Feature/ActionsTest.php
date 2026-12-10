@@ -223,7 +223,7 @@ class ActionsTest extends TestCase
 
     public function test_stock_opname_action(): void
     {
-        $product = Product::firstOrFail();
+        $product = Product::where('sku', 'CBL-DC-1C-MTR')->firstOrFail();
 
         $action = new StockOpnameAction;
         $updatedProduct = $action->execute([

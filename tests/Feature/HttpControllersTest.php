@@ -21,6 +21,7 @@ use Database\Seeders\ProductSerialSeeder;
 use Database\Seeders\SupplierSeeder;
 use Database\Seeders\UnitSeeder;
 use Database\Seeders\UserSeeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -206,6 +207,93 @@ class HttpControllersTest extends TestCase
         $responsePrint->assertSee('Eko Saputra');
     }
 
+    public function test_serialized_return_requires_one_unit_and_rejects_a_serial_already_in_warehouse(): void
+    {
+        $product = Product::where('sku', 'ONT-ZTE-F609')->firstOrFail();
+        $availableSerial = $product->availableSerials()->firstOrFail();
+        $initialStock = $product->stock;
+        $payload = [
+            'returned_by' => 'Teknisi Uji',
+            'recipient_type' => RecipientType::TEKNISI->value,
+            'return_category' => 'Sisa Material Proyek',
+            'reference_ticket_no' => 'RET-UJI-SERI',
+            'transaction_date' => now()->toDateString(),
+            'items' => [['product_id' => $product->id, 'qty' => 1, 'qc_status' => QcStatus::GOOD->value]],
+        ];
+
+        $this->actingAs($this->admin)->from(route('returns.create'))->post(route('returns.store'), $payload)
+            ->assertSessionHas('error', fn (string $error): bool => str_contains($error, 'satu nomor seri'));
+
+        $payload['items'][0]['serial_number'] = $availableSerial->serial_number;
+        $this->post(route('returns.store'), $payload)
+            ->assertSessionHas('error', fn (string $error): bool => str_contains($error, 'Tersedia di Gudang'));
+
+        $this->assertSame($initialStock, $product->refresh()->stock);
+        $this->assertDatabaseMissing('return_transactions', ['reference_ticket_no' => 'RET-UJI-SERI']);
+    }
+
+    public function test_serialized_damage_moves_an_active_serial_to_quarantine(): void
+    {
+        $product = Product::where('sku', 'ONT-ZTE-F609')->firstOrFail();
+        $serial = $product->availableSerials()->firstOrFail();
+        $initialStock = (float) $product->stock;
+        $initialDamaged = (float) $product->damaged_stock;
+        $payload = [
+            'product_id' => $product->id,
+            'qty' => 1,
+            'reported_by' => 'Petugas Uji',
+            'reporter_type' => RecipientType::KARYAWAN->value,
+            'damage_category' => DamageCategory::PHYSICAL_DEFECT->value,
+            'damage_description' => 'Ditemukan retak saat pemeriksaan rak.',
+            'serial_number' => $serial->serial_number,
+        ];
+
+        $this->actingAs($this->admin)->from(route('damaged-goods.create'))->post(route('damaged-goods.store'), $payload)
+            ->assertSessionHas('error', fn (string $error): bool => str_contains($error, 'Tersedia di Gudang'));
+
+        $this->post(route('damaged-goods.store'), $payload + ['deduct_from_active_stock' => true])
+            ->assertSessionHas('success');
+
+        $this->assertSame(SerialStatus::DAMAGED, $serial->refresh()->status);
+        $this->assertEquals($initialStock - 1, (float) $product->refresh()->stock);
+        $this->assertEquals($initialDamaged + 1, (float) $product->damaged_stock);
+    }
+
+    public function test_opname_rejects_stale_count_and_preserves_superseded_quarantine_report(): void
+    {
+        $product = Product::where('sku', 'ONT-ZTE-F609')->firstOrFail();
+        $legacyReport = $product->damagedGoods()->pending()->firstOrFail();
+        $legacyReport->update(['qty' => 2]);
+        $stock = $product->stock;
+        $activeSerial = $product->availableSerials()->firstOrFail();
+        $payload = [
+            'product_id' => $product->id,
+            'observed_mutation_id' => 0,
+            'actual_stock' => 1,
+            'actual_damaged_stock' => 1,
+            'active_serial_numbers' => $activeSerial->serial_number,
+            'damaged_serial_numbers' => $legacyReport->serial_number,
+            'person_in_charge' => 'Petugas Uji',
+            'notes' => 'Hasil hitung fisik dan pencocokan unit.',
+        ];
+
+        $this->actingAs($this->admin)->from(route('opname.create'))->post(route('opname.store'), $payload)
+            ->assertSessionHas('error', fn (string $error): bool => str_contains($error, 'mutasi sejak formulir dibuka'));
+        $this->assertSame($stock, $product->refresh()->stock);
+
+        $payload['observed_mutation_id'] = $product->mutations()->reorder()->max('id');
+        $this->post(route('opname.store'), $payload)->assertRedirect(route('products.show', $product));
+
+        $this->assertSame(DamagedActionTaken::RECONCILED, $legacyReport->refresh()->action_taken);
+        $this->assertDatabaseHas('damaged_goods', [
+            'product_id' => $product->id,
+            'serial_number' => $legacyReport->serial_number,
+            'qty' => 1,
+            'source' => 'STOCK_OPNAME',
+            'action_taken' => DamagedActionTaken::PENDING->value,
+        ]);
+    }
+
     public function test_damaged_goods_resolve_action(): void
     {
         $dmg = DamagedGood::where('action_taken', DamagedActionTaken::PENDING)->firstOrFail();
@@ -285,6 +373,32 @@ class HttpControllersTest extends TestCase
         $this->actingAs($staff)->post(route('damaged-goods.resolve', $dmg), [
             'action_taken' => DamagedActionTaken::SCRAPPED->value,
         ])->assertStatus(403);
+    }
+
+    public function test_export_over_row_limit_redirects_with_filter_and_explanation(): void
+    {
+        $product = Product::firstOrFail();
+        $rows = [];
+        for ($index = 1; $index <= 5001; $index++) {
+            $rows[] = ['sku' => 'UJI-LAPORAN-'.$index, 'name' => 'Produk Uji Laporan', 'category_id' => $product->category_id, 'unit_id' => $product->unit_id];
+        }
+        foreach (array_chunk($rows, 500) as $chunk) {
+            Product::query()->insert($chunk);
+        }
+
+        $filters = ['search' => 'Produk Uji Laporan'];
+        $this->actingAs($this->admin)->get(route('export.products', $filters + ['type' => 'pdf']))
+            ->assertRedirect(route('products.index', $filters))
+            ->assertSessionHas('error', fn (string $error): bool => str_contains($error, '5.000 baris'));
+    }
+
+    public function test_transaction_defaults_follow_warehouse_date_at_midnight(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 18:00:00', 'UTC'), function (): void {
+            $this->actingAs($this->admin)->get(route('stock-in.create'))->assertSee('value="2026-12-11"', false);
+            $this->get(route('stock-out.create'))->assertSee('value="2026-12-11T01:00"', false);
+            $this->get(route('returns.create'))->assertSee('value="2026-12-11T01:00"', false);
+        });
     }
 
     public function test_excel_export_neutralizes_formula_injection(): void

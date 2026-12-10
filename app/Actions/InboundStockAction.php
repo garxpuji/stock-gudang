@@ -139,6 +139,9 @@ class InboundStockAction
             if ($number === '') {
                 continue;
             }
+            if (mb_strlen($number) > 255) {
+                throw new InvalidSerialException('Nomor seri maksimal 255 karakter.');
+            }
 
             $attributes = ['serial_number' => $number];
             if ($hasStructuredSerials) {

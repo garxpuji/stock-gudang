@@ -14,6 +14,9 @@ use App\Models\Tool;
 use App\Models\ToolAudit;
 use App\Support\SqlLike;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -70,7 +73,7 @@ class ExportController extends Controller
             };
         }
 
-        $products = $query->orderBy('name')->limit(self::MAX_EXPORT_ROWS)->get();
+        $products = $this->exportRows($query->orderBy('name'), $request, 'products.index');
         $type = strtolower($request->input('type', 'excel'));
 
         Log::info('security.report_exported', [
@@ -191,7 +194,7 @@ class ExportController extends Controller
             $activeFilters[] = 'Sampai: '.$request->input('date_to');
         }
 
-        $transactions = $query->latest('transaction_date')->latest('id')->limit(self::MAX_EXPORT_ROWS)->get();
+        $transactions = $this->exportRows($query->latest('transaction_date')->latest('id'), $request, 'stock-out.index');
         $type = strtolower($request->input('type', 'excel'));
 
         Log::info('security.report_exported', [
@@ -315,7 +318,7 @@ class ExportController extends Controller
             $activeFilters[] = 'Status QC: '.$request->input('qc_status');
         }
 
-        $returns = $query->latest('transaction_date')->latest('id')->limit(self::MAX_EXPORT_ROWS)->get();
+        $returns = $this->exportRows($query->latest('transaction_date')->latest('id'), $request, 'returns.index');
         $type = strtolower($request->input('type', 'excel'));
 
         Log::info('security.report_exported', [
@@ -453,7 +456,7 @@ class ExportController extends Controller
             $activeFilters[] = 'Sampai: '.$request->input('date_to');
         }
 
-        $damagedGoods = $query->latest('reported_at')->limit(self::MAX_EXPORT_ROWS)->get();
+        $damagedGoods = $this->exportRows($query->latest('reported_at'), $request, 'damaged-goods.index');
         $type = strtolower($request->input('type', 'excel'));
 
         Log::info('security.report_exported', [
@@ -567,7 +570,7 @@ class ExportController extends Controller
             }
         }
 
-        $tools = $query->orderBy('asset_code')->limit(self::MAX_EXPORT_ROWS)->get();
+        $tools = $this->exportRows($query->orderBy('asset_code'), $request, 'tools.index');
         $type = strtolower((string) $request->input('type', 'excel'));
 
         Log::info('security.report_exported', [
@@ -660,7 +663,7 @@ class ExportController extends Controller
             $activeFilters[] = 'Jenis: '.$request->input('audit_type');
         }
 
-        $audits = $query->latest('audited_at')->latest('id')->limit(self::MAX_EXPORT_ROWS)->get();
+        $audits = $this->exportRows($query->latest('audited_at')->latest('id'), $request, 'tool-audits.index');
         $type = strtolower((string) $request->input('type', 'excel'));
 
         Log::info('security.report_exported', [
@@ -846,6 +849,19 @@ class ExportController extends Controller
             $colLetter = Coordinate::stringFromColumnIndex($i);
             $sheet->getColumnDimension($colLetter)->setAutoSize(true);
         }
+    }
+
+    private function exportRows(Builder $query, Request $request, string $indexRoute): Collection
+    {
+        $rows = $query->limit(self::MAX_EXPORT_ROWS + 1)->get();
+        if ($rows->count() > self::MAX_EXPORT_ROWS) {
+            $limit = number_format(self::MAX_EXPORT_ROWS, 0, ',', '.');
+
+            throw new HttpResponseException(redirect()->route($indexRoute, $request->except(['type', 'page']))
+                ->with('error', "Laporan melebihi {$limit} baris. Persempit filter lalu ekspor kembali."));
+        }
+
+        return $rows;
     }
 
     private function sanitizeExcelString(string $value): string

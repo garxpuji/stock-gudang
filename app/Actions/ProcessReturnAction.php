@@ -10,10 +10,10 @@ use App\Enums\RecipientType;
 use App\Enums\SerialStatus;
 use App\Models\DamagedGood;
 use App\Models\Product;
-use App\Models\ProductSerial;
 use App\Models\ReturnTransaction;
 use App\Models\ReturnTransactionItem;
 use App\Models\StockMutation;
+use App\Services\StockSerials;
 use App\Services\TransactionCodeGenerator;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -61,8 +61,9 @@ class ProcessReturnAction
                 $previousStock = (float) $product->stock;
                 $previousDamagedStock = (float) $product->damaged_stock;
 
-                $sn = ! empty($item['serial_number']) ? trim($item['serial_number']) : null;
-                $mac = ! empty($item['mac_address']) ? trim($item['mac_address']) : null;
+                $serial = StockSerials::forUnit($product, $qty, $item['serial_number'] ?? null, [SerialStatus::ISSUED, SerialStatus::RMA]);
+                $sn = $serial?->serial_number;
+                $mac = ! empty($item['mac_address']) ? trim($item['mac_address']) : $serial?->mac_address;
 
                 if ($qcStatus === QcStatus::GOOD) {
                     // Restock item to active inventory when QC passes.
@@ -72,20 +73,12 @@ class ProcessReturnAction
 
                     $actionTaken = 'RESTOCKED';
 
-                    if ($sn) {
-                        ProductSerial::updateOrCreate(
-                            [
-                                'product_id' => $product->id,
-                                'serial_number' => $sn,
-                            ],
-                            [
-                                'mac_address' => $mac,
-                                'status' => SerialStatus::AVAILABLE,
-                                'last_recipient' => null,
-                                'notes' => "Dikembalikan kondisi BAIK oleh {$data['returned_by']} via {$code}",
-                            ]
-                        );
-                    }
+                    $serial?->fill([
+                        'mac_address' => $mac,
+                        'status' => SerialStatus::AVAILABLE,
+                        'last_recipient' => null,
+                        'notes' => "Dikembalikan kondisi BAIK oleh {$data['returned_by']} via {$code}",
+                    ])->save();
 
                     $returnItem = ReturnTransactionItem::create([
                         'return_transaction_id' => $transaction->id,
@@ -121,19 +114,11 @@ class ProcessReturnAction
 
                     $actionTaken = 'QUARANTINED_DAMAGED';
 
-                    if ($sn) {
-                        ProductSerial::updateOrCreate(
-                            [
-                                'product_id' => $product->id,
-                                'serial_number' => $sn,
-                            ],
-                            [
-                                'mac_address' => $mac,
-                                'status' => SerialStatus::DAMAGED,
-                                'notes' => "Karantina barang rusak dari {$data['returned_by']}",
-                            ]
-                        );
-                    }
+                    $serial?->fill([
+                        'mac_address' => $mac,
+                        'status' => SerialStatus::DAMAGED,
+                        'notes' => "Karantina barang rusak dari {$data['returned_by']} via {$code}",
+                    ])->save();
 
                     $returnItem = ReturnTransactionItem::create([
                         'return_transaction_id' => $transaction->id,

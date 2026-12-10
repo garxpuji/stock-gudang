@@ -126,7 +126,24 @@ class ProductController extends Controller
 
     public function update(UpdateProductRequest $request, Product $product): RedirectResponse
     {
-        $product->update($request->validated());
+        $data = $request->validated();
+
+        try {
+            DB::transaction(function () use ($data, $product): void {
+                $lockedProduct = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+                if (
+                    array_key_exists('has_serial_number', $data)
+                    && (bool) $data['has_serial_number'] !== $lockedProduct->has_serial_number
+                    && ((float) $lockedProduct->stock > 0 || (float) $lockedProduct->damaged_stock > 0 || $lockedProduct->serials()->exists())
+                ) {
+                    throw new \DomainException('Pelacakan nomor seri hanya bisa diubah saat saldo kosong dan belum ada nomor seri terdaftar.');
+                }
+
+                $lockedProduct->update($data);
+            }, 3);
+        } catch (\Throwable $e) {
+            return $this->handleTransactionException($e, 'products.update_failed');
+        }
 
         return redirect()->route('products.show', $product)
             ->with('success', "Data '{$product->name}' berhasil diperbarui.");

@@ -30,7 +30,7 @@ class StoreReturnRequest extends FormRequest
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.qty' => 'required|numeric|min:0.01',
             'items.*.qc_status' => ['required', Rule::enum(QcStatus::class)],
-            'items.*.serial_number' => 'nullable|string|max:100',
+            'items.*.serial_number' => 'nullable|string|max:255',
             'items.*.mac_address' => 'nullable|string|max:50',
             'items.*.qc_notes' => 'nullable|string',
             'items.*.damage_category' => ['nullable', Rule::enum(DamageCategory::class)],

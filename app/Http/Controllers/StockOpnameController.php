@@ -8,6 +8,7 @@ use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class StockOpnameController extends Controller
@@ -27,12 +28,8 @@ class StockOpnameController extends Controller
 
     public function create(Request $request): View
     {
-        $products = Product::with(['category', 'unit', 'location'])->orderBy('name')->get();
-        $selectedProduct = null;
-
-        if ($request->filled('product_id')) {
-            $selectedProduct = Product::find($request->input('product_id'));
-        }
+        $products = Product::with(['category', 'unit', 'location'])->withMax('mutations', 'id')->orderBy('name')->get();
+        $selectedProduct = $products->find((int) $request->old('product_id', $request->integer('product_id')));
 
         return view('opname.create', compact('products', 'selectedProduct'));
     }
@@ -44,6 +41,7 @@ class StockOpnameController extends Controller
 
         try {
             $product = $action->execute($request->validated(), $userId);
+            Cache::forget('nav.pending_damaged_count');
 
             return redirect()->route('products.show', $product)
                 ->with('success', "Penyesuaian stok opname untuk '{$product->name}' berhasil disimpan.");

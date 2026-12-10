@@ -7,8 +7,8 @@ use App\Enums\MutationType;
 use App\Enums\SerialStatus;
 use App\Models\DamagedGood;
 use App\Models\Product;
-use App\Models\ProductSerial;
 use App\Models\StockMutation;
+use App\Services\StockSerials;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -22,27 +22,27 @@ class ResolveDamagedGoodsAction
     {
         return DB::transaction(function () use ($damagedGoodId, $actionTaken, $options, $userId) {
             $action = is_string($actionTaken) ? DamagedActionTaken::from($actionTaken) : $actionTaken;
+            if (! in_array($action, [DamagedActionTaken::RMA_VENDOR, DamagedActionTaken::SCRAPPED, DamagedActionTaken::REPAIRED_INTERNAL], true)) {
+                throw new DomainException('Pilih tindakan karantina yang valid.');
+            }
 
-            /** @var DamagedGood $damagedGood */
-            $damagedGood = DamagedGood::where('id', $damagedGoodId)
-                ->lockForUpdate()
-                ->firstOrFail();
+            $productId = DamagedGood::findOrFail($damagedGoodId)->product_id;
+            $product = Product::whereKey($productId)->lockForUpdate()->firstOrFail();
+            $damagedGood = DamagedGood::whereKey($damagedGoodId)->lockForUpdate()->firstOrFail();
 
             if ($damagedGood->action_taken !== DamagedActionTaken::PENDING) {
                 throw new DomainException("Barang rusak [{$damagedGood->code}] sudah diselesaikan sebelumnya dengan status {$damagedGood->action_taken->label()}.");
             }
 
-            /** @var Product $product */
-            $product = Product::where('id', $damagedGood->product_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
             $qty = (float) $damagedGood->qty;
             $prevStock = (float) $product->stock;
             $prevDamaged = (float) $product->damaged_stock;
+            if ($prevDamaged < $qty) {
+                throw new DomainException("Saldo karantina '{$product->name}' tidak mencukupi. Cocokkan stok fisik melalui Stok Opname.");
+            }
 
-            // Always decrement damaged stock balance
-            $newDamaged = max(0.00, $prevDamaged - $qty);
+            $serial = StockSerials::forUnit($product, $qty, $damagedGood->serial_number, [SerialStatus::DAMAGED], allowNew: false);
+            $newDamaged = $prevDamaged - $qty;
             $product->damaged_stock = $newDamaged;
 
             $now = Carbon::now();
@@ -53,14 +53,10 @@ class ResolveDamagedGoodsAction
                 // 1. Klaim Garansi / Retur Vendor (RMA)
                 $product->save();
 
-                if ($damagedGood->serial_number) {
-                    ProductSerial::where('product_id', $product->id)
-                        ->where('serial_number', $damagedGood->serial_number)
-                        ->update([
-                            'status' => SerialStatus::RMA,
-                            'notes' => "Klaim Garansi Vendor (RMA) via {$damagedGood->code}: {$actionNotes}",
-                        ]);
-                }
+                $serial?->update([
+                    'status' => SerialStatus::RMA,
+                    'notes' => "Klaim Garansi Vendor (RMA) via {$damagedGood->code}: {$actionNotes}",
+                ]);
 
                 StockMutation::create([
                     'product_id' => $product->id,
@@ -85,14 +81,10 @@ class ResolveDamagedGoodsAction
                 $calculatedLoss = $lossCost ?? ((float) $product->cost_price * $qty);
                 $damagedGood->loss_cost = $calculatedLoss;
 
-                if ($damagedGood->serial_number) {
-                    ProductSerial::where('product_id', $product->id)
-                        ->where('serial_number', $damagedGood->serial_number)
-                        ->update([
-                            'status' => SerialStatus::SCRAPPED,
-                            'notes' => "Afkir / Dimusnahkan via {$damagedGood->code}. Nilai kerugian aset: Rp ".number_format($calculatedLoss, 0, ',', '.'),
-                        ]);
-                }
+                $serial?->update([
+                    'status' => SerialStatus::SCRAPPED,
+                    'notes' => "Afkir / Dimusnahkan via {$damagedGood->code}. Nilai kerugian aset: Rp ".number_format($calculatedLoss, 0, ',', '.'),
+                ]);
 
                 StockMutation::create([
                     'product_id' => $product->id,
@@ -116,14 +108,10 @@ class ResolveDamagedGoodsAction
                 $product->stock = $newStock;
                 $product->save();
 
-                if ($damagedGood->serial_number) {
-                    ProductSerial::where('product_id', $product->id)
-                        ->where('serial_number', $damagedGood->serial_number)
-                        ->update([
-                            'status' => SerialStatus::AVAILABLE,
-                            'notes' => "Hasil perbaikan internal berhasil, siap digunakan kembali (Ref: {$damagedGood->code})",
-                        ]);
-                }
+                $serial?->update([
+                    'status' => SerialStatus::AVAILABLE,
+                    'notes' => "Hasil perbaikan internal berhasil, siap digunakan kembali (Ref: {$damagedGood->code})",
+                ]);
 
                 StockMutation::create([
                     'product_id' => $product->id,
@@ -152,6 +140,6 @@ class ResolveDamagedGoodsAction
             ]);
 
             return $damagedGood->load(['product.unit', 'resolvedBy']);
-        });
+        }, 3);
     }
 }

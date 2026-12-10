@@ -4,21 +4,24 @@
 
 @section('content')
 <div class="max-w-2xl mx-auto space-y-6" x-data="{
-    productId: '{{ $selectedProduct?->id ?? '' }}',
+    tracked: @js((bool) $selectedProduct?->has_serial_number),
+    mutationId: @js((int) $selectedProduct?->mutations_max_id),
     currentStock: {{ $selectedProduct ? (float)$selectedProduct->stock : 0 }},
     currentDamaged: {{ $selectedProduct ? (float)$selectedProduct->damaged_stock : 0 }},
-    actualStock: {{ $selectedProduct ? (float)$selectedProduct->stock : 0 }},
-    actualDamaged: {{ $selectedProduct ? (float)$selectedProduct->damaged_stock : 0 }},
-    unit: '{{ $selectedProduct?->unit?->abbreviation ?? '' }}',
+    actualStock: @js((string) old('actual_stock', $selectedProduct?->stock ?? 0)),
+    actualDamaged: @js((string) old('actual_damaged_stock', $selectedProduct?->damaged_stock ?? 0)),
+    unit: @js($selectedProduct?->unit?->abbreviation ?? ''),
     onProductChange(e) {
         const opt = e.target.options[e.target.selectedIndex];
-        if (opt && opt.value) {
-            this.currentStock = parseFloat(opt.getAttribute('data-stock') || 0);
-            this.currentDamaged = parseFloat(opt.getAttribute('data-damaged') || 0);
-            this.actualStock = this.currentStock;
-            this.actualDamaged = this.currentDamaged;
-            this.unit = opt.getAttribute('data-unit') || '';
-        }
+        this.currentStock = Number(opt?.dataset.stock ?? 0);
+        this.currentDamaged = Number(opt?.dataset.damaged ?? 0);
+        this.actualStock = this.currentStock;
+        this.actualDamaged = this.currentDamaged;
+        this.unit = opt?.dataset.unit ?? '';
+        this.tracked = opt?.dataset.tracked === '1';
+        this.mutationId = Number(opt?.dataset.mutation ?? 0);
+        this.$refs.activeSerials.value = '';
+        this.$refs.damagedSerials.value = '';
     }
 }">
 
@@ -34,6 +37,7 @@
 
     <form method="POST" action="{{ route('opname.store') }}" class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 md:p-8 space-y-6">
         @csrf
+        <input type="hidden" name="observed_mutation_id" :value="mutationId">
 
         <!-- Pilih Produk -->
         <div>
@@ -41,7 +45,7 @@
             <select name="product_id" id="product_id" @change="onProductChange($event)" required class="w-full py-3 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
                 <option value="">-- Pilih Barang yang Dihitung Fisiknya --</option>
                 @foreach($products as $p)
-                    <option value="{{ $p->id }}" data-stock="{{ (float)$p->stock }}" data-damaged="{{ (float)$p->damaged_stock }}" data-unit="{{ $p->unit?->abbreviation ?? 'Unit' }}" {{ ($selectedProduct && $selectedProduct->id === $p->id) ? 'selected' : '' }}>
+                    <option value="{{ $p->id }}" data-stock="{{ (float)$p->stock }}" data-damaged="{{ (float)$p->damaged_stock }}" data-unit="{{ $p->unit?->abbreviation ?? 'Unit' }}" data-tracked="{{ (int) $p->has_serial_number }}" data-mutation="{{ (int) $p->mutations_max_id }}" @selected($selectedProduct?->id === $p->id)>
                         {{ $p->name }} [Stok Sistem: {{ $p->formatted_stock }} &bull; {{ $p->location?->code ?? 'Gudang' }}]
                     </option>
                 @endforeach
@@ -70,7 +74,7 @@
                 <label for="actual_stock" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                     Hasil Hitung Fisik Aktif <span class="text-rose-500">*</span>
                 </label>
-                <input type="number" step="any" min="0" name="actual_stock" id="actual_stock" x-model="actualStock" required class="w-full py-3 px-3.5 text-base bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-slate-900 min-h-[44px]">
+                <input type="number" :step="tracked ? 1 : 'any'" min="0" name="actual_stock" id="actual_stock" x-model="actualStock" required class="w-full py-3 px-3.5 text-base bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-slate-900 min-h-[44px]">
                 <span class="block text-xs text-slate-400 mt-1">
                     Selisih: <strong :class="(actualStock - currentStock) >= 0 ? 'text-emerald-600' : 'text-rose-600'" x-text="(actualStock - currentStock) >= 0 ? '+' + (actualStock - currentStock) : (actualStock - currentStock)"></strong>
                 </span>
@@ -80,9 +84,24 @@
                 <label for="actual_damaged_stock" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                     Hasil Hitung Fisik Rusak (Karantina)
                 </label>
-                <input type="number" step="any" min="0" name="actual_damaged_stock" id="actual_damaged_stock" x-model="actualDamaged" class="w-full py-3 px-3.5 text-base bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-slate-900 min-h-[44px]">
+                <input type="number" :step="tracked ? 1 : 'any'" min="0" name="actual_damaged_stock" id="actual_damaged_stock" x-model="actualDamaged" :required="tracked" class="w-full py-3 px-3.5 text-base bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 font-mono font-bold text-slate-900 min-h-[44px]">
             </div>
         </div>
+
+        <fieldset x-show="tracked" x-cloak class="space-y-3" aria-describedby="opname-serial-help">
+            <legend class="font-semibold text-slate-900">Nomor Seri Hasil Hitung Fisik</legend>
+            <p id="opname-serial-help" class="text-sm text-slate-700">Isi daftar lengkap unit yang ditemukan, satu nomor per baris. Unit yang tercatat di gudang tetapi tidak masuk daftar akan ditandai tidak ditemukan. Laporan karantina disesuaikan dengan daftar ini.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="active_serial_numbers" class="block mb-1 text-sm font-semibold text-slate-700">Nomor Seri Stok Aktif</label>
+                    <textarea id="active_serial_numbers" name="active_serial_numbers" x-ref="activeSerials" :disabled="!tracked" :required="tracked && Number(actualStock) > 0" rows="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-700">{{ old('active_serial_numbers') }}</textarea>
+                </div>
+                <div>
+                    <label for="damaged_serial_numbers" class="block mb-1 text-sm font-semibold text-slate-700">Nomor Seri Karantina</label>
+                    <textarea id="damaged_serial_numbers" name="damaged_serial_numbers" x-ref="damagedSerials" :disabled="!tracked" :required="tracked && Number(actualDamaged) > 0" rows="4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-emerald-700">{{ old('damaged_serial_numbers') }}</textarea>
+                </div>
+            </div>
+        </fieldset>
 
         <!-- Penanggung Jawab & Dokumen Referensi -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">

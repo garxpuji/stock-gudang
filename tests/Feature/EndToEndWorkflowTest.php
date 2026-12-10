@@ -236,8 +236,11 @@ class EndToEndWorkflowTest extends TestCase
         // Misalkan perhitungan fisik menemukan stok fisik sebenarnya ada 3 unit (selisih +1)
         $opnamePayload = [
             'product_id' => $product->id,
+            'observed_mutation_id' => $product->mutations()->reorder()->max('id'),
             'actual_stock' => 3,
             'actual_damaged_stock' => 1,
+            'active_serial_numbers' => "ZTEG001\nZTEG004\nZTEG005",
+            'damaged_serial_numbers' => 'ZTEG006',
             'person_in_charge' => 'Budi Santoso (Auditor Internal)',
             'notes' => 'Penemuan 1 unit ONT di rak belakang saat audit fisik bulanan',
         ];
@@ -247,6 +250,11 @@ class EndToEndWorkflowTest extends TestCase
 
         $product->refresh();
         $this->assertEquals(3, (float) $product->stock);
+        $this->assertSame(3, $product->availableSerials()->count());
+        $this->assertDatabaseHas('product_serials', ['serial_number' => 'ZTEG003', 'status' => SerialStatus::MISSING->value]);
+        $this->assertDatabaseHas('product_serials', ['serial_number' => 'ZTEG006', 'status' => SerialStatus::DAMAGED->value]);
+        $this->assertDatabaseHas('damaged_goods', ['serial_number' => 'ZTEG006', 'action_taken' => DamagedActionTaken::PENDING->value]);
+        $this->artisan('stock:check-serials')->assertSuccessful();
 
         // 8. STEP 8: Kartu Stok Terpadu & Audit Mutasi
         $mutationsResp = $this->actingAs($this->admin)->get(route('mutations.index', ['product_id' => $product->id]));

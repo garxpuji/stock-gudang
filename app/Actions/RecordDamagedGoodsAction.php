@@ -10,8 +10,8 @@ use App\Enums\SerialStatus;
 use App\Exceptions\InsufficientStockException;
 use App\Models\DamagedGood;
 use App\Models\Product;
-use App\Models\ProductSerial;
 use App\Models\StockMutation;
+use App\Services\StockSerials;
 use App\Services\TransactionCodeGenerator;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +45,16 @@ class RecordDamagedGoodsAction
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $serial = StockSerials::forUnit(
+                $product,
+                $qty,
+                $data['serial_number'] ?? null,
+                [$deductActive ? SerialStatus::AVAILABLE : SerialStatus::ISSUED],
+                allowNew: ! $deductActive,
+            );
+            $sn = $serial?->serial_number;
+            $mac = ! empty($data['mac_address']) ? trim($data['mac_address']) : $serial?->mac_address;
+
             $prevStock = (float) $product->stock;
             $prevDamaged = (float) $product->damaged_stock;
 
@@ -58,22 +68,11 @@ class RecordDamagedGoodsAction
             $product->damaged_stock = $prevDamaged + $qty;
             $product->save();
 
-            $sn = ! empty($data['serial_number']) ? trim($data['serial_number']) : null;
-            $mac = ! empty($data['mac_address']) ? trim($data['mac_address']) : null;
-
-            if ($sn) {
-                ProductSerial::updateOrCreate(
-                    [
-                        'product_id' => $product->id,
-                        'serial_number' => $sn,
-                    ],
-                    [
-                        'mac_address' => $mac,
-                        'status' => SerialStatus::DAMAGED,
-                        'notes' => "Laporan barang rusak [{$code}] oleh {$data['reported_by']}: {$data['damage_description']}",
-                    ]
-                );
-            }
+            $serial?->fill([
+                'mac_address' => $mac,
+                'status' => SerialStatus::DAMAGED,
+                'notes' => "Laporan barang rusak [{$code}] oleh {$data['reported_by']}: {$data['damage_description']}",
+            ])->save();
 
             $damagedGood = DamagedGood::create([
                 'code' => $code,

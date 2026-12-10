@@ -203,6 +203,7 @@ class SecurityHardeningTest extends TestCase
             'reporter_type' => RecipientType::TEKNISI->value,
             'damage_category' => DamageCategory::PHYSICAL_DEFECT->value,
             'damage_description' => 'Casing retak',
+            'serial_number' => 'SN-PHOTO-PROOF-TEST',
             'photo_proof' => $pngFile,
         ]);
 

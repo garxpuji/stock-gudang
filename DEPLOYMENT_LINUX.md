@@ -3,7 +3,7 @@
 
 Panduan ini ditujukan untuk deployment produksi (*production deployment*) pada Virtual Machine (VM) berbasis **Debian 13 (Trixie)** dan **Ubuntu 26 (26.04 LTS)** menggunakan arsitektur stack:
 - **Web Server**: Nginx
-- **PHP Process Manager**: PHP 8.4-FPM (atau PHP 8.3-FPM)
+- **PHP Process Manager**: PHP 8.4-FPM pada Debian 13 atau PHP 8.5-FPM pada Ubuntu 26.04
 - **Database Engine**: MariaDB Server
 - **Process & Scheduler**: Systemd & Linux Crontab
 - **SSL / TLS**: Let's Encrypt Certbot (HTTPS)
@@ -15,9 +15,11 @@ Panduan ini ditujukan untuk deployment produksi (*production deployment*) pada V
 | Komponen | Lokasi / Konfigurasi |
 | :--- | :--- |
 | **Direktori Proyek** | `/var/www/stock-gudang` |
-| **Web Root Nginx** | `/var/www/stock-gudang/public` |
+| **Rilis aktif** | `/var/www/stock-gudang/current` menunjuk ke `releases/<commit>` |
+| **Data bersama** | `/var/www/stock-gudang/shared/.env` dan `shared/storage` |
+| **Web Root Nginx** | `/var/www/stock-gudang/current/public` |
 | **User & Group Web** | `www-data:www-data` |
-| **Socket PHP-FPM** | `/run/php/php8.4-fpm.sock` (atau `php8.3-fpm.sock`) |
+| **Socket PHP-FPM** | `/run/php/php8.4-fpm.sock` pada Debian 13 atau `/run/php/php8.5-fpm.sock` pada Ubuntu 26.04 |
 | **Port Database** | `3306` (atau `3307` jika menggunakan multi-instance) |
 | **Nama Database** | `stock_gudang` |
 
@@ -33,31 +35,17 @@ sudo apt install -y curl wget gnupg2 ca-certificates lsb-release apt-transport-h
 
 ---
 
-## 3. Instalasi PHP 8.4 / 8.3 & Ekstensi yang Dibutuhkan
+## 3. Instalasi PHP & Ekstensi yang Dibutuhkan
 
-### Untuk Ubuntu 26:
-Ubuntu biasanya telah menyediakan PHP versi modern, atau gunakan repositori PPA Ondřej Surý:
-```bash
-sudo add-apt-repository ppa:ondrej/php -y
-sudo apt update
-sudo apt install -y php8.4 php8.4-fpm php8.4-cli php8.4-common php8.4-mysql php8.4-mbstring \
-    php8.4-xml php8.4-bcmath php8.4-curl php8.4-zip php8.4-intl php8.4-gd
-```
+Dependensi terkunci membutuhkan PHP **8.4.1 atau lebih baru**. Gunakan versi paket bawaan distribusi yang masih menerima patch keamanan. Untuk contoh perintah di panduan ini, atur `php_release` sesuai distribusi.
 
-### Untuk Debian 13 (Trixie):
-Tambahkan repositori resmi Sury untuk Debian:
 ```bash
-sudo curl -sSLo /usr/share/keyrings/deb.sury.org-php.gpg https://packages.sury.org/php/apt.gpg
-sudo sh -c 'echo "deb [signed-by=/usr/share/keyrings/deb.sury.org-php.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list'
-sudo apt update
-sudo apt install -y php8.4 php8.4-fpm php8.4-cli php8.4-common php8.4-mysql php8.4-mbstring \
-    php8.4-xml php8.4-bcmath php8.4-curl php8.4-zip php8.4-intl php8.4-gd
-```
-
-Verifikasi versi PHP dan status layanan PHP-FPM:
-```bash
+php_release=8.4 # Debian 13. Ubuntu 26.04 menggunakan 8.5.
+sudo apt install -y "php${php_release}-fpm" "php${php_release}-cli" "php${php_release}-mysql" \
+    "php${php_release}-mbstring" "php${php_release}-xml" "php${php_release}-bcmath" \
+    "php${php_release}-curl" "php${php_release}-zip" "php${php_release}-intl" "php${php_release}-gd"
 php -v
-sudo systemctl status php8.4-fpm --no-pager
+sudo systemctl status "php${php_release}-fpm" --no-pager
 ```
 
 ---
@@ -108,9 +96,12 @@ sudo mv composer.phar /usr/local/bin/composer
 composer --version
 ```
 
-### Instalasi Node.js (Node 20 / 22 LTS)
+### Instalasi Node.js 22 LTS
+
+Gunakan versi patch terbaru pada lini Node.js 22, dengan minimum 22.13 untuk dependensi build yang terkunci.
+
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs
 node -v
 npm -v
@@ -129,16 +120,31 @@ sudo systemctl enable --now nginx
 
 ## 7. Clone Repositori & Setup Aplikasi
 
-### 1. Clone Source Code ke `/var/www/stock-gudang`
+### 1. Siapkan direktori rilis dan pilih commit
+
+Jalankan langkah build sebagai akun deployment yang tergabung dalam grup `www-data`. Ganti `<commit-yang-lulus-staging>` dengan hash commit yang sudah diuji. Jika VM sudah memakai checkout langsung di direktori proyek, buat cadangan terlebih dahulu lalu salin `.env` dan isi `storage` lama ke `shared` saat aplikasi dihentikan.
+
 ```bash
-sudo git clone https://github.com/garxpuji/stock-gudang.git /var/www/stock-gudang
-cd /var/www/stock-gudang
+base=/var/www/stock-gudang
+sudo install -d -o "$(id -un)" -g www-data -m 2750 "$base" "$base/releases" "$base/shared"
+sudo install -d -o www-data -g www-data -m 2770 "$base/shared/storage"
+git clone https://github.com/garxpuji/stock-gudang.git "$base/source"
+release=$(git -C "$base/source" rev-parse '<commit-yang-lulus-staging>^{commit}')
+git -C "$base/source" worktree add --detach "$base/releases/$release" "$release"
+cd "$base/releases/$release"
+sudo cp -an storage/. "$base/shared/storage/"
+sudo chown -R www-data:www-data "$base/shared/storage"
+mv storage storage.dist
+ln -s "$base/shared/storage" storage
 ```
 
 ### 2. Atur File Konfigurasi Environment (`.env`)
 ```bash
-sudo cp .env.example .env
-sudo nano .env
+if [ ! -e "$base/shared/.env" ]; then
+    sudo install -o root -g www-data -m 0640 .env.example "$base/shared/.env"
+fi
+sudo editor "$base/shared/.env"
+ln -s "$base/shared/.env" .env
 ```
 Sesuaikan parameter berikut pada file `.env`:
 ```env
@@ -147,6 +153,7 @@ APP_ENV=production
 APP_KEY=
 APP_DEBUG=false
 APP_URL=https://gudang.gayuhmedia.id  # Ganti dengan IP VM atau domain Anda
+APP_TIMEZONE=Asia/Jakarta
 
 DB_CONNECTION=mariadb
 DB_HOST=127.0.0.1
@@ -156,7 +163,7 @@ DB_USERNAME=gudang_user
 DB_PASSWORD=<your_secure_password>
 
 SESSION_ENCRYPT=true
-SESSION_SECURE_COOKIE=true          # Set false sementara jika belum mengaktifkan HTTPS
+SESSION_SECURE_COOKIE=true
 
 LOG_CHANNEL=stack
 LOG_STACK=daily
@@ -169,7 +176,11 @@ LOG_LEVEL=warning
 
 ### 3. Install Dependensi PHP (Optimasi Produksi)
 ```bash
-sudo composer install --no-dev --optimize-autoloader --no-interaction
+sudo chgrp www-data bootstrap/cache
+sudo chmod 2775 bootstrap/cache
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+composer check-platform-reqs --no-dev
+composer audit --locked --no-dev
 ```
 
 ### 4. Generate Application Key
@@ -177,42 +188,44 @@ sudo composer install --no-dev --optimize-autoloader --no-interaction
 sudo php artisan key:generate --force
 ```
 
+Gunakan langkah ini pada instalasi baru. Simpan salinan konfigurasi dan `APP_KEY` secara terenkripsi di lokasi pemulihan rahasia.
+
 ### 5. Kompilasi Asset Frontend Lokal (Vite & Alpine.js)
 ```bash
-sudo npm install
-sudo npm run build
+npm ci
+npm audit
+npm run build
 ```
 
 ### 6. Jalankan Migrasi Database & Seeding Awal (Satu Kali)
 ```bash
-sudo php artisan migrate --force
+sudo -u www-data php artisan migrate --force
 
 # Jalankan seeder akun awal HANYA saat instalasi pertama dengan password kuat dari environment:
-INITIAL_ADMIN_PASSWORD='<ganti_dengan_password_kuat_min_10_karakter>' sudo -E php artisan db:seed --class=UserSeeder --force
+INITIAL_ADMIN_PASSWORD='<ganti_dengan_password_kuat_min_10_karakter>' sudo -E -u www-data php artisan db:seed --class=UserSeeder --force
 ```
 
-### 7. Buat Symbolic Link Storage Foto Bukti
+### 7. Hubungkan penyimpanan publik lama jika digunakan
+
+Foto bukti baru disimpan di `storage/app/private` dan dibuka melalui aplikasi. Instalasi yang masih memakai berkas publik lama dapat membuat symlink berikut.
+
 ```bash
-sudo php artisan storage:link
+php artisan storage:link
 ```
 
 ### 8. Optimasi Cache Konfigurasi & Rute Laravel
 ```bash
-sudo php artisan config:cache
-sudo php artisan route:cache
-sudo php artisan view:cache
+sudo -u www-data php artisan config:cache
+sudo -u www-data php artisan route:cache
+sudo -u www-data php artisan view:cache
 ```
 
-### 9. Atur Hak Akses File & Ownership (Permissions)
-Wajib menetapkan user `www-data` sebagai pemilik file agar upload dokumen, log, dan cache dapat ditulis dengan aman:
-```bash
-sudo chown -R www-data:www-data /var/www/stock-gudang
-sudo find /var/www/stock-gudang -type f -exec chmod 644 {} \;
-sudo find /var/www/stock-gudang -type d -exec chmod 755 {} \;
+### 9. Aktifkan rilis pertama
 
-# Berikan hak write khusus pada storage dan bootstrap/cache
-sudo chmod -R 775 /var/www/stock-gudang/storage
-sudo chmod -R 775 /var/www/stock-gudang/bootstrap/cache
+Akun deployment memiliki kode rilis. Web server mendapat akses baca kode dan akses tulis ke penyimpanan bersama serta `bootstrap/cache`.
+
+```bash
+ln -s "$base/releases/$release" "$base/current"
 ```
 
 ---
@@ -230,7 +243,7 @@ server {
     listen 80;
     listen [::]:80;
     server_name gudang.gayuhmedia.id 192.168.1.100; # Ganti domain atau IP VM Anda
-    root /var/www/stock-gudang/public;
+    root /var/www/stock-gudang/current/public;
 
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -251,7 +264,7 @@ server {
     error_page 404 /index.php;
 
     location ~ \.php$ {
-        fastcgi_pass unix:/run/php/php8.4-fpm.sock; # Sesuaikan jika menggunakan php8.3-fpm.sock
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock; # Ubuntu 26.04 menggunakan php8.5-fpm.sock
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
         fastcgi_hide_header X-Powered-By;
@@ -283,26 +296,48 @@ sudo systemctl restart nginx
 ## 9. Konfigurasi Cron Scheduler & Queue Worker
 
 ### 1. Cron Scheduler Laravel
-Laravel memerlukan scheduler yang berjalan setiap menit untuk sinkronisasi inventaris dan peringatan stok:
+Aktifkan scheduler jika rilis memiliki tugas terjadwal. Periksa daftar tugas dengan `php artisan schedule:list`.
 ```bash
 sudo crontab -u www-data -e
 ```
 Tambahkan baris berikut di akhir file:
 ```cron
-* * * * * cd /var/www/stock-gudang && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /var/www/stock-gudang/current && php artisan schedule:run
 ```
 
-### 2. Backup Otomatis Database MariaDB Harian
-Buat direktori backup yang aman dan jadwalkan `mariadb-dump` terkompresi dengan retensi 14 hari pada crontab server:
+### 2. Backup database dan foto bukti
+
+Pasang sistem berkas untuk backup di luar VM pada `/mnt/backup-stock-gudang`. Batasi akses direktori lokal dan lokasi cadangan itu ke akun backup. Buat `/etc/stock-gudang-backup.cnf` dengan mode `0600` jika koneksi MariaDB memerlukan pengaturan host, port, atau akun tersendiri. Gunakan grup `[client]` dalam berkas itu. Jika backup berjalan sebagai root dengan autentikasi socket bawaan MariaDB, argumen berkas tersebut opsional.
+
 ```bash
-sudo mkdir -p /var/backups/stock-gudang
-sudo chmod 700 /var/backups/stock-gudang
+sudo install -d -m 0700 /var/backups/stock-gudang
+sudo install -o root -g root -m 0755 /var/www/stock-gudang/current/scripts/backup-stock-gudang.sh /usr/local/sbin/stock-gudang-backup
+sudo /usr/local/sbin/stock-gudang-backup \
+    /var/www/stock-gudang/current /var/backups/stock-gudang stock_gudang /mnt/backup-stock-gudang /etc/stock-gudang-backup.cnf
 sudo crontab -e
 ```
-Tambahkan baris berikut (jalan setiap hari pukul `02:00`):
+
+Contoh untuk backup harian pukul 02.00 waktu server. Kirim keluaran cron ke kanal alert operasional dan pantau keberadaan arsip yang baru. Terapkan retensi minimal 14 hari pada lokasi backup, termasuk salinan di luar VM.
+
 ```cron
-0 2 * * * /usr/bin/mariadb-dump --single-transaction --routines --triggers stock_gudang | gzip > /var/backups/stock-gudang/db_$(date +\%F).sql.gz && find /var/backups/stock-gudang -name "db_*.sql.gz" -mtime +14 -delete
+0 2 * * * /usr/local/sbin/stock-gudang-backup /var/www/stock-gudang/current /var/backups/stock-gudang stock_gudang /mnt/backup-stock-gudang /etc/stock-gudang-backup.cnf
 ```
+
+#### Uji pemulihan di staging
+
+Pulihkan dari salinan di luar VM ke database kosong `stock_gudang_restore_test` dan direktori staging. Siapkan database kosong dan akun restore sebelum menjalankan contoh ini. Gunakan opsi koneksi staging yang sesuai.
+
+```bash
+set -o pipefail
+archive=/mnt/backup-stock-gudang/<nama-arsip>.tar
+restore_dir=$(mktemp -d)
+tar -xf "$archive" -C "$restore_dir" --no-same-owner
+(cd "$restore_dir" && sha256sum -c SHA256SUMS) || exit 1
+gzip -dc "$restore_dir/database.sql.gz" | mariadb stock_gudang_restore_test || exit 1
+tar -xzf "$restore_dir/storage-app.tar.gz" -C /var/www/stock-gudang-staging/shared/storage/app --no-same-owner
+```
+
+Di staging, atur konfigurasi pemulihan dari salinan rahasia dan cocokkan kepemilikan `storage`. Periksa login, katalog, kartu stok, dan akses foto bukti dari aplikasi. Jalankan `php artisan stock:check-serials`. Tindak lanjuti SKU yang muncul dengan stok opname berdasarkan nomor seri aktif dan karantina yang ditemukan secara fisik. Jalankan kembali pemeriksaan setelah rekonsiliasi. Simpan hasil uji dan waktu pemulihan sebagai bukti sebelum go-live.
 
 ### 3. Systemd Service untuk Queue Worker (Opsional & Disarankan)
 Buat service file systemd agar proses antrean berjalan di background secara andal:
@@ -320,7 +355,8 @@ After=network.target
 User=www-data
 Group=www-data
 Restart=always
-ExecStart=/usr/bin/php /var/www/stock-gudang/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+WorkingDirectory=/var/www/stock-gudang/current
+ExecStart=/usr/bin/php /var/www/stock-gudang/current/artisan queue:work --sleep=3 --tries=3 --max-time=3600
 
 [Install]
 WantedBy=multi-user.target
@@ -358,24 +394,69 @@ Certbot akan otomatis memodifikasi konfigurasi Nginx untuk mengaktifkan enkripsi
 
 ---
 
-## 12. Prosedur Update Kode di Server Produksi
+## 12. Prosedur Update dan Rollback
 
-Saat ada pembaruan kode baru dari GitHub, eksekusi perintah pembaruan berikut pada VM:
+Pilih commit yang sudah lulus staging. Simpan rilis aktif sebelum menyiapkan rilis berikutnya. Jalankan build di direktori baru saat rilis lama tetap melayani permintaan.
 
 ```bash
-cd /var/www/stock-gudang
-sudo git pull origin main
-sudo composer install --no-dev --optimize-autoloader
-sudo npm install
-sudo npm run build
-sudo php artisan migrate --force
-sudo php artisan config:cache
-sudo php artisan route:cache
-sudo php artisan view:cache
-sudo chown -R www-data:www-data /var/www/stock-gudang/storage /var/www/stock-gudang/bootstrap/cache
-sudo systemctl restart php8.4-fpm
-sudo systemctl restart stock-gudang-worker
+base=/var/www/stock-gudang
+php_release=8.4 # Debian 13. Ubuntu 26.04 menggunakan 8.5.
+previous=$(readlink -f "$base/current")
+git -C "$base/source" fetch origin main
+release=$(git -C "$base/source" rev-parse '<commit-yang-lulus-staging>^{commit}')
+candidate="$base/releases/$release"
+git -C "$base/source" worktree add --detach "$candidate" "$release"
+cd "$candidate"
+mv storage storage.dist
+ln -s "$base/shared/storage" storage
+ln -s "$base/shared/.env" .env
+sudo chgrp www-data bootstrap/cache
+sudo chmod 2775 bootstrap/cache
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+composer check-platform-reqs --no-dev
+composer audit --locked --no-dev
+npm ci
+npm audit
+npm run build
 ```
+
+Jalankan perintah aktivasi berikut setelah build, audit, dan uji restore berhasil. Untuk rilis yang mengubah skema, verifikasi kompatibilitas migrasinya dengan versi sebelumnya di staging. Hentikan worker jika layanan itu diaktifkan dan tunggu transaksi berjalan selesai sebelum mengambil cadangan pra-migrasi.
+
+```bash
+set -e
+sudo -u www-data php "$previous/artisan" down
+sudo /usr/local/sbin/stock-gudang-backup "$previous" \
+    /var/backups/stock-gudang stock_gudang /mnt/backup-stock-gudang /etc/stock-gudang-backup.cnf
+cd "$candidate"
+sudo -u www-data php artisan migrate --force
+sudo -u www-data php artisan config:cache
+sudo -u www-data php artisan route:cache
+sudo -u www-data php artisan view:cache
+ln -s "$candidate" "$base/.current-$release"
+mv -Tf "$base/.current-$release" "$base/current"
+sudo systemctl reload "php${php_release}-fpm"
+sudo -u www-data php artisan up
+curl --fail --silent --show-error https://gudang.gayuhmedia.id/up
+sudo -u www-data php artisan migrate:status
+```
+
+Periksa juga login, pencarian barang, satu laporan, dan akses foto bukti. Nyalakan kembali worker setelah pemeriksaan berhasil jika worker digunakan.
+
+Jika rilis gagal, hentikan penulisan, pertahankan rilis dan cadangan sebelumnya, lalu kembalikan symlink saat skema database kompatibel. Jika skema atau data sudah berubah secara tidak kompatibel, ikuti prosedur pemulihan yang telah diuji. Pulihkan cadangan ke database dan direktori terpisah terlebih dahulu, cocokkan transaksi sejak cadangan dibuat, lalu aktifkan konfigurasi pemulihan yang sudah diverifikasi.
+
+Rilis lama harus mendukung semua status yang sudah tersimpan. Periksa khususnya status nomor seri `MISSING` dan tindak lanjut karantina `RECONCILED` setelah opname pertama pada rilis baru.
+
+```bash
+set -e
+sudo -u www-data php "$base/current/artisan" down
+ln -s "$previous" "$base/.current-rollback"
+mv -Tf "$base/.current-rollback" "$base/current"
+sudo systemctl reload "php${php_release}-fpm"
+sudo -u www-data php "$previous/artisan" up
+curl --fail --silent --show-error https://gudang.gayuhmedia.id/up
+```
+
+Pada VM yang berpindah dari UTC ke `APP_TIMEZONE=Asia/Jakarta`, pastikan tanggal transaksi baru muncul dalam WIB. Periksa tanggal historis yang tersimpan sebelum mengubah interpretasi laporan lama.
 
 ---
 
@@ -386,6 +467,6 @@ Akun pengguna awal dikonfigurasi melalui seeder database internal aplikasi (`dat
 Silakan hubungi Administrator Sistem / Lead NOC internal Anda untuk memperoleh akses akun, atau Anda dapat mereset dan mengelola kredensial akun pengguna secara langsung melalui Artisan CLI tinker di server:
 
 ```bash
-cd /var/www/stock-gudang
+cd /var/www/stock-gudang/current
 sudo php artisan tinker
 ```

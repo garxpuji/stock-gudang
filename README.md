@@ -1,7 +1,7 @@
 # Sistem Informasi Inventaris & Logistik Gudang ISP
 ### PT Gayuh Media Informatika (GMI)
 
-Aplikasi manajemen pergudangan dan logistik telekomunikasi internet service provider (ISP) berbasis **Laravel 11**, dirancang untuk menangani seluruh siklus operasional inventaris perangkat aktif (ONT, Router, Switch), material optik pasif (Kabel Dropcore, Patchcord, ODP), alat ukur (Splicer, OTDR), pelacakan Serial Number/MAC Address, retur teknisi, serta karantina barang rusak dan klaim garansi RMA.
+Aplikasi manajemen pergudangan dan logistik telekomunikasi internet service provider (ISP) berbasis **Laravel 13**, dirancang untuk menangani seluruh siklus operasional inventaris perangkat aktif (ONT, Router, Switch), material optik pasif (Kabel Dropcore, Patchcord, ODP), alat ukur (Splicer, OTDR), pelacakan Serial Number/MAC Address, retur teknisi, serta karantina barang rusak dan klaim garansi RMA.
 
 ---
 

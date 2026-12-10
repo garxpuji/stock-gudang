@@ -14,9 +14,9 @@ Pastikan lingkungan server / perangkat Anda telah memenuhi spesifikasi berikut:
 
 | Komponen | Versi Minimal | Keterangan |
 | :--- | :--- | :--- |
-| **PHP** | 8.2 atau lebih baru (Disarankan PHP 8.4) | Ekstensi wajib: `pdo_mysql`, `mbstring`, `bcmath`, `fileinfo`, `zip`, `openssl`, `curl` |
+| **PHP** | 8.4.1 atau lebih baru | Ekstensi wajib: `pdo_mysql`, `mbstring`, `bcmath`, `fileinfo`, `zip`, `openssl`, `curl`, `gd`, dan `xml` |
 | **Composer** | 2.5 atau lebih baru | Package manager PHP |
-| **Node.js & npm** | Node v18+ & npm v9+ | Diperlukan untuk kompilasi asset Tailwind & Alpine.js |
+| **Node.js & npm** | Node 22.13+ dan npm bawaan | Diperlukan untuk kompilasi asset Tailwind & Alpine.js |
 | **Database Engine** | MariaDB 10.6+ / 12+ atau MySQL 8.0+ | Port default proyek: `3307` (atau sesuaikan dengan database lokal Anda) |
 | **Git** | Versi terbaru | Version control system |
 

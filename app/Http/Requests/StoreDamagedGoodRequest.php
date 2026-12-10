@@ -23,7 +23,7 @@ class StoreDamagedGoodRequest extends FormRequest
             'reporter_type' => ['required', Rule::enum(RecipientType::class)],
             'damage_category' => ['required', Rule::enum(DamageCategory::class)],
             'damage_description' => 'required|string',
-            'serial_number' => 'nullable|string|max:100',
+            'serial_number' => 'nullable|string|max:255',
             'mac_address' => 'nullable|string|max:50',
             'photo_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'deduct_from_active_stock' => 'nullable|boolean',

@@ -93,7 +93,7 @@
                     </div>
                     <div>
                         <label for="transaction_date" class="block text-xs font-semibold text-slate-700 mb-1">Waktu Keluar</label>
-                        <input type="datetime-local" name="transaction_date" id="transaction_date" value="{{ old('transaction_date', date('Y-m-d\TH:i')) }}" required class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl min-h-[44px]">
+                        <input type="datetime-local" name="transaction_date" id="transaction_date" value="{{ old('transaction_date', now()->format('Y-m-d\TH:i')) }}" required class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl min-h-[44px]">
                     </div>
                     <div class="sm:col-span-3">
                         <label for="keterangan_pengeluaran" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan</label>

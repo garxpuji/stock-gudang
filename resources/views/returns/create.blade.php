@@ -3,7 +3,8 @@
 @section('title', 'Penerimaan Barang Kembali & QC')
 
 @section('content')
-<div class="max-w-3xl mx-auto space-y-5" x-data="returnForm()">
+@php($trackedProductIds = $products->where('has_serial_number', true)->pluck('id')->map(fn ($id) => (string) $id)->all())
+<div class="max-w-3xl mx-auto space-y-5" x-data="returnForm(@js(array_values((array) old('items', []))), @js($trackedProductIds))">
 
     <!-- HEADER -->
     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
@@ -76,7 +77,7 @@
                     </div>
                     <div>
                         <label for="transaction_date" class="block text-xs font-semibold text-slate-700 mb-1">Waktu Pengembalian</label>
-                        <input type="datetime-local" name="transaction_date" id="transaction_date" value="{{ old('transaction_date', date('Y-m-d\TH:i')) }}" required class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl min-h-[44px]">
+                        <input type="datetime-local" name="transaction_date" id="transaction_date" value="{{ old('transaction_date', now()->format('Y-m-d\TH:i')) }}" required class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl min-h-[44px]">
                     </div>
                     <div class="sm:col-span-2">
                         <label for="keterangan_pengembalian" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Pengembalian</label>
@@ -101,10 +102,10 @@
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
                             <div class="sm:col-span-8">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Barang <span class="text-rose-600">*</span></label>
-                                <select :name="'items[' + index + '][product_id]'" x-model="item.product_id" @change="onProductChange(index)" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
+                                <select :name="'items[' + index + '][product_id]'" x-model="item.product_id" @change="if (trackedProductIds.includes($event.target.value)) item.qty = 1" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
                                     <option value="">-- Pilih Barang --</option>
                                     @foreach($products as $p)
-                                    <option value="{{ $p->id }}" data-has-sn="{{ $p->has_serial_number ? '1' : '0' }}">
+                                    <option value="{{ $p->id }}">
                                         {{ $p->name }} [{{ $p->sku }}]
                                     </option>
                                     @endforeach
@@ -113,7 +114,7 @@
 
                             <div class="sm:col-span-3">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah <span class="text-rose-600">*</span></label>
-                                <input type="number" step="any" min="0.01" :name="'items[' + index + '][qty]'" x-model="item.qty" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl font-mono font-bold min-h-[44px]">
+                                <input type="number" min="0.01" :step="trackedProductIds.includes(item.product_id) ? 1 : 'any'" :readonly="trackedProductIds.includes(item.product_id)" :name="'items[' + index + '][qty]'" x-model="item.qty" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl font-mono font-bold min-h-[44px]">
                             </div>
 
                             <div class="sm:col-span-1 flex sm:justify-end sm:pt-6">
@@ -170,8 +171,9 @@
                         <!-- SERIAL NUMBER & CATATAN QC -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Serial Number (Jika ada)</label>
-                                <input type="text" :name="'items[' + index + '][serial_number]'" placeholder="Nomor SN perangkat" class="w-full py-2 px-3 text-xs bg-white border border-slate-200 rounded-lg font-mono min-h-[40px]">
+                                <label :for="'return-sn-' + index" class="block text-xs font-semibold text-slate-700 mb-1">Nomor Seri <span x-show="trackedProductIds.includes(item.product_id)" class="text-rose-600">*</span></label>
+                                <input type="text" :id="'return-sn-' + index" :name="'items[' + index + '][serial_number]'" :required="trackedProductIds.includes(item.product_id)" x-model="item.serial_number" maxlength="255" class="w-full py-2 px-3 text-xs bg-white border border-slate-200 rounded-lg font-mono min-h-[44px]">
+                                <p x-show="trackedProductIds.includes(item.product_id)" class="mt-1 text-xs text-slate-600">Tambahkan satu baris untuk tiap unit.</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">MAC Address (Opsional)</label>
@@ -201,35 +203,29 @@
 
 @push('scripts')
 <script>
-    function returnForm() {
+    function returnForm(oldItems, trackedProductIds) {
+        const newItem = (values = {}) => {
+            const productId = String(values?.product_id ?? '');
+
+            return {
+                product_id: productId,
+                qty: trackedProductIds.includes(productId) ? 1 : values?.qty ?? 1,
+                qc_status: values?.qc_status ?? 'GOOD',
+                serial_number: values?.serial_number ?? '',
+            };
+        };
+
         return {
-            items: [{
-                product_id: '',
-                qty: 1,
-                qc_status: 'GOOD',
-                has_sn: false
-            }],
+            trackedProductIds,
+            items: oldItems.length ? oldItems.map(newItem) : [newItem()],
             addItem() {
-                this.items.push({
-                    product_id: '',
-                    qty: 1,
-                    qc_status: 'GOOD',
-                    has_sn: false
-                });
+                this.items.push(newItem());
             },
             removeItem(index) {
                 if (this.items.length > 1) {
                     this.items.splice(index, 1);
                 }
             },
-            onProductChange(index) {
-                const selectEl = document.querySelectorAll("select[name*='[product_id]']")[index];
-                if (!selectEl) return;
-                const opt = selectEl.options[selectEl.selectedIndex];
-                if (opt && opt.value) {
-                    this.items[index].has_sn = opt.getAttribute('data-has-sn') === '1';
-                }
-            }
         };
     }
 </script>

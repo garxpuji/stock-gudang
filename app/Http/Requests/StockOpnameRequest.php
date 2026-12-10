@@ -15,8 +15,11 @@ class StockOpnameRequest extends FormRequest
     {
         return [
             'product_id' => 'required|exists:products,id',
+            'observed_mutation_id' => 'required|integer|min:0',
             'actual_stock' => 'required|numeric|min:0',
             'actual_damaged_stock' => 'nullable|numeric|min:0',
+            'active_serial_numbers' => 'nullable|string|max:500000',
+            'damaged_serial_numbers' => 'nullable|string|max:500000',
             'person_in_charge' => 'required|string|max:255',
             'notes' => 'required|string',
             'reference_doc_no' => 'nullable|string|max:100',
