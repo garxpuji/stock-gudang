@@ -13,11 +13,11 @@
         </div>
 
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-            <a href="{{ route('stock-out.create') }}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm transition-colors focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
+            <a href="{{ auth()->user()->canHandleStockRequests() ? route('stock-requests.create') : route('stock-requests.index', ['status' => 'PENDING']) }}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm transition-colors focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                 </svg>
-                <span>Keluar Barang</span>
+                <span>{{ auth()->user()->canHandleStockRequests() ? 'Buat permintaan' : 'Tinjau permintaan' }}</span>
             </a>
 
             <a href="{{ route('stock-in.create') }}" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-sm transition-colors focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
@@ -93,6 +93,12 @@
             </div>
         </div>
     </div>
+
+    <section class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+        <a class="font-bold text-slate-900 hover:underline mr-auto" href="{{ route('stock-requests.index') }}">Permintaan Barang →</a>
+        <a class="rounded-lg px-3 py-2 bg-amber-50 text-amber-900 hover:underline" href="{{ route('stock-requests.index', ['status' => 'PENDING']) }}"><strong>{{ $requestCounts['PENDING'] ?? 0 }}</strong> menunggu persetujuan</a>
+        <a class="rounded-lg px-3 py-2 bg-emerald-50 text-emerald-800 hover:underline" href="{{ route('stock-requests.index', ['status' => 'APPROVED']) }}"><strong>{{ $requestCounts['APPROVED'] ?? 0 }}</strong> siap diserahkan</a>
+    </section>
 
     <!-- 4 KARTU INDIKATOR STOK UTAMA -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -186,7 +192,7 @@
                 </div>
                 @empty
                 <div class="p-6 text-center text-sm text-slate-600">
-                    Belum ada pengeluaran barang. Klik tombol <strong>Keluar Barang</strong> di atas untuk mencatat pengambilan teknisi.
+                    Belum ada pengeluaran barang. Transaksi akan muncul setelah serah terima.
                 </div>
                 @endforelse
             </div>

@@ -21,9 +21,9 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                 <span>Cetak Dokumen Resmi</span>
             </a>
-            <a href="{{ route('stock-out.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors">
+            <a href="{{ auth()->user()->canHandleStockRequests() ? route('stock-requests.create') : route('stock-requests.index', ['status' => 'PENDING']) }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                <span>Buat Baru</span>
+                <span>{{ auth()->user()->canHandleStockRequests() ? 'Buat permintaan' : 'Tinjau permintaan' }}</span>
             </a>
         </div>
     </div>
@@ -49,6 +49,13 @@
                 </span>
             </div>
         </div>
+
+        @if($stockOut->stockRequest)
+            <div class="text-sm text-slate-700">
+                <a class="font-mono font-semibold text-emerald-800 hover:underline" href="{{ route('stock-requests.show', $stockOut->stockRequest) }}">{{ $stockOut->stockRequest->code }}</a>
+                · Diajukan oleh {{ $stockOut->stockRequest->creator->name }} · Disetujui oleh {{ $stockOut->stockRequest->reviewer->name }}
+            </div>
+        @endif
 
         <!-- Detail Identitas Lapangan -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-sm">
@@ -101,7 +108,7 @@
                             </td>
                             <td class="py-3.5 px-4 font-mono text-xs text-slate-700 font-semibold">{{ $item->product?->sku ?? '-' }}</td>
                             <td class="py-3.5 px-4 text-center font-bold text-slate-900">
-                                {{ number_format($item->qty, 0) }} {{ $item->product?->unit?->abbreviation ?? '' }}
+                                {{ (float) $item->qty }} {{ $item->product?->unit?->abbreviation ?? '' }}
                             </td>
                             <td class="py-3.5 px-6">
                                 @if($item->serials->count() > 0)

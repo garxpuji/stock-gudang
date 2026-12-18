@@ -62,6 +62,7 @@ class RecordDamagedGoodsAction
                 if ($prevStock < $qty) {
                     throw new InsufficientStockException($product->name, $qty, $prevStock);
                 }
+                $product->checkReservedStock($prevStock - $qty);
                 $product->stock = $prevStock - $qty;
             }
 

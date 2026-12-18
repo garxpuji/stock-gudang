@@ -160,6 +160,16 @@
             <td class="meta-sep">:</td>
             <td class="meta-val">{{ $stockOut->transaction_date->format('d/m/Y H:i') }} WIB</td>
         </tr>
+        @if($stockOut->stockRequest)
+        <tr>
+            <td class="meta-label">Permintaan</td>
+            <td class="meta-sep">:</td>
+            <td class="meta-val">{{ $stockOut->stockRequest->code }}</td>
+            <td class="meta-label">Disetujui oleh</td>
+            <td class="meta-sep">:</td>
+            <td class="meta-val">{{ $stockOut->stockRequest->reviewer->name }}</td>
+        </tr>
+        @endif
         <tr>
             <td class="meta-label">Nama Pengambil Fisik</td>
             <td class="meta-sep">:</td>
@@ -204,7 +214,7 @@
                     </td>
                     <td class="font-mono" style="font-size: 9pt;">{{ $item->product?->sku ?? '-' }}</td>
                     <td class="text-center font-mono" style="font-weight: bold;">
-                        {{ number_format($item->qty, 0) }} {{ $item->product?->unit?->abbreviation ?? '' }}
+                        {{ (float) $item->qty }} {{ $item->product?->unit?->abbreviation ?? '' }}
                     </td>
                     <td>
                         @if($item->serials->count() > 0)

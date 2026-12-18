@@ -204,6 +204,7 @@ class UserController extends Controller
         if (
             $user->stockIns()->exists()
             || $user->stockOuts()->exists()
+            || $user->stockRequestLogs()->exists()
             || $user->returns()->exists()
             || $user->mutations()->exists()
             || $user->resolvedDamagedGoods()->exists()

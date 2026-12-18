@@ -12,8 +12,10 @@ use App\Http\Controllers\StockInController;
 use App\Http\Controllers\StockMutationController;
 use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\StockOutController;
+use App\Http\Controllers\StockRequestController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\TechnicianTeamController;
+use App\Http\Controllers\TelegramSettingController;
 use App\Http\Controllers\ToolAuditController;
 use App\Http\Controllers\ToolController;
 use App\Http\Controllers\UnitController;
@@ -34,10 +36,16 @@ Route::middleware(['web', 'auth', 'active'])->group(function () {
     // Manajemen Pengguna (Khusus Superadmin)
     Route::middleware('role:superadmin')->group(function () {
         Route::resource('users', UserController::class);
+        Route::get('settings/telegram', [TelegramSettingController::class, 'edit'])->name('telegram.edit');
+        Route::put('settings/telegram', [TelegramSettingController::class, 'update'])->name('telegram.update');
+        Route::post('settings/telegram/test', [TelegramSettingController::class, 'test'])->middleware('throttle:5,1')->name('telegram.test');
+        Route::post('settings/telegram/{log}/retry', [TelegramSettingController::class, 'retry'])->middleware('throttle:10,1')->name('telegram.retry');
     });
 
     // Administrasi Gudang, Master Data & Rekonsiliasi (Superadmin & Admin Gudang)
     Route::middleware('role:superadmin,admin_gudang')->group(function () {
+        Route::post('stock-requests/{stockRequest}/approve', [StockRequestController::class, 'approve'])->name('stock-requests.approve');
+        Route::post('stock-requests/{stockRequest}/reject', [StockRequestController::class, 'reject'])->name('stock-requests.reject');
         // Daftarkan rute write/create sebelum {product} agar /products/create tidak bentrok
         Route::resource('products', ProductController::class)->except(['index', 'show']);
 
@@ -58,6 +66,15 @@ Route::middleware(['web', 'auth', 'active'])->group(function () {
         Route::post('tool-audits/items/{toolAuditItem}/resolve', [ToolAuditController::class, 'resolveItem'])->name('tool-audits.items.resolve');
     });
 
+    Route::middleware('role:superadmin,staff_gudang')->group(function () {
+        Route::get('stock-requests/create', [StockRequestController::class, 'create'])->name('stock-requests.create');
+        Route::post('stock-requests', [StockRequestController::class, 'save'])->name('stock-requests.store');
+        Route::get('stock-requests/{stockRequest}/edit', [StockRequestController::class, 'edit'])->name('stock-requests.edit');
+        Route::put('stock-requests/{stockRequest}', [StockRequestController::class, 'save'])->name('stock-requests.update');
+        Route::post('stock-requests/{stockRequest}/submit', [StockRequestController::class, 'submit'])->name('stock-requests.submit');
+        Route::post('stock-requests/{stockRequest}/dispatch', [StockRequestController::class, 'dispatchGoods'])->name('stock-requests.dispatch');
+    });
+
     // Operasional Harian Gudang (Superadmin, Admin Gudang & Staff Gudang)
     Route::middleware('role:superadmin,admin_gudang,staff_gudang')->group(function () {
         Route::resource('products', ProductController::class)->only(['index', 'show']);
@@ -74,7 +91,12 @@ Route::middleware(['web', 'auth', 'active'])->group(function () {
 
         Route::resource('stock-in', StockInController::class)->except(['edit', 'update', 'destroy']);
 
-        Route::resource('stock-out', StockOutController::class)->except(['edit', 'update', 'destroy']);
+        Route::get('stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
+        Route::get('stock-requests/{stockRequest}', [StockRequestController::class, 'show'])->name('stock-requests.show');
+        Route::post('stock-requests/{stockRequest}/cancel', [StockRequestController::class, 'cancel'])->name('stock-requests.cancel');
+
+        Route::redirect('stock-out/create', '/stock-requests');
+        Route::resource('stock-out', StockOutController::class)->only(['index', 'show']);
         Route::get('stock-out/{stockOut}/print', [StockOutController::class, 'print'])->name('stock-out.print');
 
         Route::resource('returns', ReturnController::class)->except(['edit', 'update', 'destroy']);

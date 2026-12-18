@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\InvalidSerialException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 abstract class Controller
 {
@@ -15,6 +17,10 @@ abstract class Controller
      */
     protected function handleTransactionException(\Throwable $e, string $context, bool $withInput = true): RedirectResponse
     {
+        if ($e instanceof HttpExceptionInterface || $e instanceof ModelNotFoundException) {
+            throw $e;
+        }
+
         if (
             $e instanceof InsufficientStockException
             || $e instanceof InvalidSerialException

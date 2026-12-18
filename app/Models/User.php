@@ -77,6 +77,16 @@ class User extends Authenticatable
         return $this->role === 'staff_gudang';
     }
 
+    public function canHandleStockRequests(): bool
+    {
+        return $this->isStaffGudang() || $this->isSuperAdmin();
+    }
+
+    public function stockRequestLogs(): HasMany
+    {
+        return $this->hasMany(StockRequestLog::class);
+    }
+
     public function getRoleBadgeAttribute(): string
     {
         return match ($this->role) {

@@ -35,6 +35,7 @@ class Product extends Model
     {
         return [
             'stock' => 'decimal:2',
+            'reserved_stock' => 'decimal:2',
             'damaged_stock' => 'decimal:2',
             'min_stock' => 'decimal:2',
             'cost_price' => 'decimal:2',
@@ -75,6 +76,31 @@ class Product extends Model
     public function stockOutItems(): HasMany
     {
         return $this->hasMany(StockOutItem::class);
+    }
+
+    public function stockRequestItems(): HasMany
+    {
+        return $this->hasMany(StockRequestItem::class);
+    }
+
+    public function getAvailableStockAttribute(): float
+    {
+        return round((float) $this->stock - (float) $this->reserved_stock, 2);
+    }
+
+    public function checkReservedStock(float $remaining): void
+    {
+        if (round($remaining, 2) < (float) $this->reserved_stock) {
+            throw new \DomainException("Stok {$this->name} sudah dicadangkan sebanyak {$this->reserved_stock}. Batalkan permintaan terkait sebelum mengurangi saldo tersebut.");
+        }
+    }
+
+    public function releaseReservation(float $qty): void
+    {
+        if ((float) $this->reserved_stock < $qty) {
+            throw new \DomainException("Cadangan {$this->name} tidak mencukupi. Periksa permintaan terkait.");
+        }
+        $this->reserved_stock = round((float) $this->reserved_stock - $qty, 2);
     }
 
     public function returnItems(): HasMany

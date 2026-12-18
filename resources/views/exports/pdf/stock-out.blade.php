@@ -45,7 +45,9 @@
                     @endphp
                     <tr>
                         <td class="text-center">{{ $rowNo++ }}</td>
-                        <td class="font-mono" style="font-weight: bold; color: #047857;">{{ $tx->transaction_code }}</td>
+                        <td class="font-mono" style="font-weight: bold; color: #047857;">{{ $tx->transaction_code }}
+                            @if($tx->stockRequest)<br>{{ $tx->stockRequest->code }}<br>Admin {{ $tx->stockRequest->reviewer->name }}@endif
+                        </td>
                         <td>{{ $tx->transaction_date->format('d/m/Y H:i') }}</td>
                         <td>
                             <strong>{{ $tx->picked_up_by }}</strong>
@@ -55,7 +57,7 @@
                         <td class="font-mono">{{ $tx->reference_ticket_no ?? '-' }}</td>
                         <td class="font-mono">{{ $item->product?->sku ?? '-' }}</td>
                         <td>{{ $item->product?->name ?? '-' }}</td>
-                        <td class="text-right" style="font-weight: bold;">{{ number_format($item->qty, 0) }}</td>
+                        <td class="text-right" style="font-weight: bold;">{{ (float) $item->qty }}</td>
                         <td class="text-center">{{ $item->product?->unit?->abbreviation ?? '-' }}</td>
                         <td class="font-mono" style="font-size: 6.5pt; color: #334155;">{{ $sns ?: '-' }}</td>
                         <td>{{ $tx->dispatchedBy?->name ?? 'Admin Gudang' }}</td>
@@ -72,7 +74,7 @@
         <tfoot>
             <tr style="background-color: #f1f5f9; font-weight: bold;">
                 <td colspan="8" class="text-right" style="padding: 6px;">TOTAL UNIT/BARANG KELUAR</td>
-                <td class="text-right" style="color: #047857;">{{ number_format($totalQty, 0) }}</td>
+                <td class="text-right" style="color: #047857;">{{ round($totalQty, 2) }}</td>
                 <td colspan="3"></td>
             </tr>
         </tfoot>

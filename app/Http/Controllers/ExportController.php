@@ -158,7 +158,7 @@ class ExportController extends Controller
      */
     public function exportStockOut(Request $request): Response
     {
-        $query = StockOutTransaction::with(['dispatchedBy', 'items.product.unit', 'items.serials']);
+        $query = StockOutTransaction::with(['dispatchedBy', 'items.product.unit', 'items.serials', 'stockRequest.creator', 'stockRequest.reviewer']);
         $activeFilters = [];
 
         if ($request->filled('search')) {
@@ -167,6 +167,7 @@ class ExportController extends Controller
             $activeFilters[] = 'Pencarian: "'.$search.'"';
             $query->where(function ($q) use ($like) {
                 $q->where('transaction_code', 'like', $like)
+                    ->orWhereHas('stockRequest', fn ($r) => $r->where('code', 'like', $like))
                     ->orWhere('picked_up_by', 'like', $like)
                     ->orWhere('reference_ticket_no', 'like', $like)
                     ->orWhere('recipient_department_or_team', 'like', $like)
@@ -235,6 +236,9 @@ class ExportController extends Controller
             'Serial Numbers',
             'Petugas Loket Gudang',
             'Keterangan Transaksi',
+            'No. Permintaan',
+            'Diajukan oleh',
+            'Disetujui oleh',
         ];
 
         $dataRows = [];
@@ -263,12 +267,15 @@ class ExportController extends Controller
                     $sns ?: '-',
                     $tx->dispatchedBy?->name ?? 'Admin Gudang',
                     $tx->keterangan_pengeluaran ?? '-',
+                    $tx->stockRequest?->code ?? '-',
+                    $tx->stockRequest?->creator?->name ?? '-',
+                    $tx->stockRequest?->reviewer?->name ?? '-',
                 ];
             }
         }
 
         $this->buildExcelSheet($sheet, 'LAPORAN PENGELUARAN BARANG KE TEKNISI', $headers, $dataRows, [
-            12 => '#,##0',
+            12 => '#,##0.00',
         ]);
 
         $filename = 'Laporan_Barang_Keluar_'.now()->format('Y-m-d_His').'.xlsx';

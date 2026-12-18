@@ -14,6 +14,7 @@ use App\Models\Product;
 use App\Models\ProductSerial;
 use App\Models\ReturnTransaction;
 use App\Models\StockOutTransaction;
+use App\Models\StockRequest;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
@@ -135,14 +136,22 @@ class EndToEndWorkflowTest extends TestCase
                 [
                     'product_id' => $product->id,
                     'qty' => 2,
-                    'serial_ids' => [$sn1->id, $sn2->id],
                     'notes' => 'Diserahkan dalam kondisi segel baik',
                 ],
             ],
         ];
 
-        $stockOutResp = $this->actingAs($this->admin)->post(route('stock-out.store'), $outboundPayload);
-        $stockOutResp->assertRedirect();
+        $staff = User::factory()->create(['role' => 'staff_gudang']);
+        $this->actingAs($staff)->post(route('stock-requests.store'), $outboundPayload + ['intent' => 'submit'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+        $order = StockRequest::sole();
+        $this->actingAs($this->admin)->post(route('stock-requests.approve', $order))->assertSessionHas('success');
+        $this->assertEquals(3, (float) $product->fresh()->stock);
+        $this->assertEquals(2, (float) $product->fresh()->reserved_stock);
+        $this->actingAs($staff)->post(route('stock-requests.dispatch', $order), [
+            'serials' => [$product->id => [$sn1->id, $sn2->id]],
+        ])->assertRedirect()->assertSessionHas('success');
+        $this->assertEquals(0, (float) $product->fresh()->reserved_stock);
 
         $product->refresh();
         $this->assertEquals(1, (float) $product->stock);
@@ -157,7 +166,7 @@ class EndToEndWorkflowTest extends TestCase
         // Print Surat Jalan Outbound
         $printOutResp = $this->actingAs($this->admin)->get(route('stock-out.print', $stockOutTx));
         $printOutResp->assertStatus(200);
-        $printOutResp->assertSee('Bukti Pengeluaran Barang');
+        $printOutResp->assertSee('Bukti Pengeluaran Barang')->assertSee($order->code);
         $printOutResp->assertSee('Rian Hidayat');
 
         // 5. STEP 5: Transaksi Retur & Inspeksi QC (1 Baik Restock, 1 Rusak Karantina)

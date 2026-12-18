@@ -35,6 +35,7 @@ class StockOpnameAction
             $prevDamaged = (float) $product->damaged_stock;
 
             $actualStock = (float) $data['actual_stock'];
+            $product->checkReservedStock($actualStock);
             $actualDamaged = isset($data['actual_damaged_stock'])
                 ? (float) $data['actual_damaged_stock']
                 : $prevDamaged;

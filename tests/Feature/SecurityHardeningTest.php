@@ -64,7 +64,8 @@ class SecurityHardeningTest extends TestCase
         $product = Product::where('sku', 'CBL-DC-1C-MTR')->firstOrFail();
 
         // 1. Domain exception tetap ditampilkan secara informatif ke pengguna
-        $domainResponse = $this->actingAs($this->adminGudang)->post(route('stock-out.store'), [
+        $domainResponse = $this->actingAs($this->superadmin)->post(route('stock-requests.store'), [
+            'intent' => 'submit',
             'recipient_type' => RecipientType::TEKNISI->value,
             'picked_up_by' => 'Teknisi Uji',
             'recipient_department_or_team' => 'Tim Fiber',

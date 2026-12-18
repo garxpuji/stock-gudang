@@ -21,6 +21,13 @@
 <div class="space-y-1 pt-3">
     <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-1.5">Transaksi Gudang</div>
 
+    <a href="{{ route('stock-requests.index') }}" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium {{ request()->routeIs('stock-requests.*') ? 'bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200' : 'text-slate-700 hover:bg-slate-100' }}">
+        <svg class="size-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H6a2 2 0 00-2 2v13a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-3M9 3h6v4H9zM8 14l3 3 5-6"/>
+        </svg>
+        <span>Permintaan Barang</span>
+    </a>
+
     <!-- Barang Keluar -->
     <a href="{{ route('stock-out.index') }}" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium transition-colors focus:outline-hidden focus:ring-2 focus:ring-emerald-500 {{ request()->routeIs('stock-out.*') ? 'bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100' }}">
         <svg class="w-5 h-5 shrink-0 {{ request()->routeIs('stock-out.*') ? 'text-emerald-600' : 'text-slate-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -109,6 +116,12 @@
     @endif
 
     @if(Auth::user()?->isSuperAdmin())
+    <a href="{{ route('telegram.edit') }}" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium {{ request()->routeIs('telegram.*') ? 'bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200' : 'text-slate-700 hover:bg-slate-100' }}">
+        <svg class="size-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/>
+        </svg>
+        <span>Integrasi Telegram</span>
+    </a>
     <!-- Kelola Pengguna -->
     <a href="{{ route('users.index') }}" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium transition-colors focus:outline-hidden focus:ring-2 focus:ring-emerald-500 {{ request()->routeIs('users.*') ? 'bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100' }}">
         <svg class="w-5 h-5 shrink-0 {{ request()->routeIs('users.*') ? 'text-emerald-600' : 'text-slate-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">

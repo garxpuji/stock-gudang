@@ -147,6 +147,9 @@
                         <!-- Saldo Gudang -->
                         <td class="py-4 px-4 text-right">
                             <div class="font-bold text-sm text-slate-900">{{ $prod->formatted_stock }}</div>
+                            @if($prod->reserved_stock > 0)
+                            <div class="text-xs text-emerald-800 mt-1">Bebas {{ $prod->available_stock }} · Dicadangkan {{ (float) $prod->reserved_stock }}</div>
+                            @endif
                             @if($prod->has_damaged)
                             <div class="text-[11px] text-orange-600 font-medium mt-0.5">
                                 Rusak: {{ $prod->formatted_damaged_stock }}
@@ -219,6 +222,9 @@
                     <div>
                         <span class="text-slate-400 block text-[10px]">Stok Aktif:</span>
                         <span class="font-bold text-sm text-slate-900">{{ $prod->formatted_stock }}</span>
+                        @if($prod->reserved_stock > 0)
+                        <span class="block text-xs text-emerald-800 mt-1">Bebas {{ $prod->available_stock }} · Dicadangkan {{ (float) $prod->reserved_stock }}</span>
+                        @endif
                     </div>
                     <div>
                         <span class="text-slate-400 block text-[10px]">Lokasi Rak:</span>

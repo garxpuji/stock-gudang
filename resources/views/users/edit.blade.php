@@ -59,7 +59,7 @@
                         <input type="radio" name="role" value="staff_gudang" {{ old('role', $user->role) === 'staff_gudang' ? 'checked' : '' }} class="mt-1 text-sky-600 focus:ring-sky-500">
                         <div class="ml-3">
                             <span class="block text-sm font-bold text-slate-900">Staf Gudang</span>
-                            <span class="block text-xs text-slate-500 mt-0.5">Operasional harian barang masuk, barang keluar, retur, dan laporan kerusakan tanpa akses ubah master data atau opname.</span>
+                            <span class="block text-xs text-slate-500 mt-0.5">Mencatat permintaan, menyerahkan barang yang disetujui, serta menangani barang masuk, retur, dan laporan kerusakan.</span>
                         </div>
                     </label>
 
@@ -68,7 +68,7 @@
                         <input type="radio" name="role" value="admin_gudang" {{ old('role', $user->role) === 'admin_gudang' ? 'checked' : '' }} class="mt-1 text-emerald-600 focus:ring-emerald-500">
                         <div class="ml-3">
                             <span class="block text-sm font-bold text-slate-900">Admin Gudang</span>
-                            <span class="block text-xs text-slate-500 mt-0.5">Akses penuh operasional, master data, stok opname, dan resolusi barang rusak (kecuali kelola pengguna).</span>
+                            <span class="block text-xs text-slate-500 mt-0.5">Meninjau, menyetujui, atau menolak permintaan. Mengelola master data, stok opname, serta penanganan barang rusak.</span>
                         </div>
                     </label>
 
@@ -77,7 +77,7 @@
                         <input type="radio" name="role" value="superadmin" {{ old('role', $user->role) === 'superadmin' ? 'checked' : '' }} class="mt-1 text-purple-600 focus:ring-purple-500">
                         <div class="ml-3">
                             <span class="block text-sm font-bold text-slate-900">Superadmin</span>
-                            <span class="block text-xs text-slate-500 mt-0.5">Akses penuh seluruh sistem termasuk manajemen pengguna, audit stok, dan pengaturan global.</span>
+                            <span class="block text-xs text-slate-500 mt-0.5">Mengelola pengguna dan Telegram serta membantu staf dan admin. Persetujuan harus diberikan oleh pengguna lain.</span>
                         </div>
                     </label>
                 </div>

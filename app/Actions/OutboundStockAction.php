@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\MutationType;
 use App\Enums\RecipientType;
 use App\Enums\SerialStatus;
+use App\Enums\StockRequestStatus;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\InvalidSerialException;
 use App\Models\Product;
@@ -13,8 +14,9 @@ use App\Models\StockMutation;
 use App\Models\StockOutItem;
 use App\Models\StockOutItemSerial;
 use App\Models\StockOutTransaction;
+use App\Models\StockRequest;
+use App\Models\User;
 use App\Services\TransactionCodeGenerator;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class OutboundStockAction
@@ -25,17 +27,29 @@ class OutboundStockAction
      * @throws InsufficientStockException
      * @throws InvalidSerialException
      */
-    public function execute(array $data, int $userId): StockOutTransaction
+    public function execute(StockRequest $request, User $actor, array $serialsByProduct = []): StockOutTransaction
     {
-        return DB::transaction(function () use ($data, $userId) {
-            $date = ! empty($data['transaction_date']) ? Carbon::parse($data['transaction_date']) : Carbon::now();
+        abort_unless($actor->canHandleStockRequests(), 403);
+
+        return DB::transaction(function () use ($request, $actor, $serialsByProduct) {
+            $approved = StockRequest::lockForUpdate()->findOrFail($request->id);
+            if ($approved->status !== StockRequestStatus::APPROVED || ! $approved->reviewed_by
+                || $approved->reviewed_by === $approved->created_by) {
+                throw new \DomainException('Hanya permintaan yang sudah disetujui dan belum diserahkan yang bisa diproses.');
+            }
+            if (array_diff(array_keys($serialsByProduct), $approved->items->pluck('product_id')->all())) {
+                throw new InvalidSerialException('Nomor seri tidak sesuai dengan barang yang disetujui.');
+            }
+
+            $userId = $actor->id;
+            $data = $approved->only($approved->getFillable());
+            $date = now();
             $code = TransactionCodeGenerator::next('OUT-'.$date->format('Ym').'-', 'stock_out_transactions');
 
-            $recipientType = is_string($data['recipient_type'])
-                ? RecipientType::from($data['recipient_type'])
-                : $data['recipient_type'];
+            $recipientType = $approved->recipient_type;
 
             $transaction = StockOutTransaction::create([
+                'stock_request_id' => $approved->id,
                 'transaction_code' => $code,
                 'recipient_type' => $recipientType,
                 'picked_up_by' => trim($data['picked_up_by']),
@@ -47,14 +61,14 @@ class OutboundStockAction
                 'dispatched_by_user_id' => $userId,
                 'transaction_date' => $date,
                 'status' => 'COMPLETED',
-                'total_items' => count($data['items']),
+                'total_items' => $approved->items->count(),
             ]);
 
             $mutationType = ($recipientType === RecipientType::TEKNISI)
                 ? MutationType::OUTBOUND_TEKNISI
                 : MutationType::OUTBOUND_KARYAWAN;
 
-            foreach ($data['items'] as $item) {
+            foreach ($approved->items as $item) {
                 $qty = (float) $item['qty'];
 
                 /** @var Product $product */
@@ -72,9 +86,11 @@ class OutboundStockAction
                     );
                 }
 
-                $newStock = $previousStock - $qty;
+                $product->releaseReservation($qty);
+                $newStock = round($previousStock - $qty, 2);
+                $product->checkReservedStock($newStock);
 
-                $serialIds = array_values(array_unique(array_map('intval', array_filter($item['serial_ids'] ?? []))));
+                $serialIds = array_map('intval', $serialsByProduct[$product->id] ?? []);
                 if ($product->has_serial_number) {
                     if (floor($qty) != $qty) {
                         throw new InvalidSerialException("Kuantitas keluar untuk perangkat berserial '{$product->name}' harus berupa bilangan bulat.");
@@ -146,6 +162,9 @@ class OutboundStockAction
                     'remarks' => "Pengeluaran Barang [{$code}] untuk {$data['picked_up_by']} - Keperluan: {$data['purpose']}".(! empty($data['reference_ticket_no']) ? " (Ref: {$data['reference_ticket_no']})" : ''),
                 ]);
             }
+
+            $approved->status = StockRequestStatus::COMPLETED;
+            $approved->record($actor, $code);
 
             return $transaction->load(['items.product.unit', 'items.serials', 'dispatchedBy']);
         }, 3);

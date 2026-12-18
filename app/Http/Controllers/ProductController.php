@@ -157,6 +157,7 @@ class ProductController extends Controller
             || $product->serials()->exists()
             || $product->stockInItems()->exists()
             || $product->stockOutItems()->exists()
+            || $product->stockRequestItems()->exists()
             || $product->returnItems()->exists()
             || $product->damagedGoods()->exists()
         ) {

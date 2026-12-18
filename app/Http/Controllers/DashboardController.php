@@ -12,6 +12,7 @@ use App\Models\ReturnTransaction;
 use App\Models\StockInTransaction;
 use App\Models\StockMutation;
 use App\Models\StockOutTransaction;
+use App\Models\StockRequest;
 use App\Models\TechnicianTeam;
 use App\Models\Tool;
 use App\Models\ToolAudit;
@@ -25,6 +26,8 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $startOfMonth = Carbon::now()->startOfMonth();
+        $requestCounts = StockRequest::whereIn('status', ['PENDING', 'APPROVED'])
+            ->selectRaw('status, count(*) as total')->groupBy('status')->toBase()->pluck('total', 'status');
 
         // KPI Counts
         $totalProducts = Product::count();
@@ -101,6 +104,7 @@ class DashboardController extends Controller
 
         return view('dashboard.index', compact(
             'totalProducts',
+            'requestCounts',
             'totalActiveStockSum',
             'lowStockCount',
             'outOfStockCount',

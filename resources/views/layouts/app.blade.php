@@ -56,8 +56,8 @@
                 </div>
             </form>
 
-            <a href="{{ route('stock-out.create') }}" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition-colors min-h-[44px] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700" title="Keluar Barang">
-                <span>+ Keluar</span>
+            <a href="{{ auth()->user()->canHandleStockRequests() ? route('stock-requests.create') : route('stock-requests.index', ['status' => 'PENDING']) }}" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition-colors min-h-[44px] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700" title="Permintaan Barang">
+                <span>{{ auth()->user()->canHandleStockRequests() ? '+ Minta' : 'Tinjau' }}</span>
             </a>
         </header>
 
@@ -130,11 +130,11 @@
                         <span>Barang Masuk</span>
                     </a>
 
-                    <a href="{{ route('stock-out.create') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 transition-colors">
+                    <a href="{{ auth()->user()->canHandleStockRequests() ? route('stock-requests.create') : route('stock-requests.index', ['status' => 'PENDING']) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 transition-colors">
                         <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                         </svg>
-                        <span>Keluar Barang</span>
+                        <span>{{ auth()->user()->canHandleStockRequests() ? 'Buat permintaan' : 'Tinjau permintaan' }}</span>
                     </a>
                 </div>
             </header>
@@ -206,11 +206,11 @@
             </svg>
             <span>Stok</span>
         </a>
-        <a href="{{ route('stock-out.index') }}" class="flex flex-col items-center justify-center py-2 min-h-[52px] text-[11px] font-semibold {{ request()->routeIs('stock-out.*') ? 'text-emerald-700' : 'text-slate-600 hover:text-slate-900' }}">
+        <a href="{{ route('stock-requests.index') }}" class="flex flex-col items-center justify-center py-2 min-h-[52px] text-[11px] font-semibold {{ request()->routeIs('stock-requests.*') ? 'text-emerald-700' : 'text-slate-600 hover:text-slate-900' }}">
             <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
             </svg>
-            <span>Keluar</span>
+            <span>Permintaan</span>
         </a>
         <a href="{{ route('returns.index') }}" class="flex flex-col items-center justify-center py-2 min-h-[52px] text-[11px] font-semibold {{ request()->routeIs('returns.*') ? 'text-emerald-700' : 'text-slate-600 hover:text-slate-900' }}">
             <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

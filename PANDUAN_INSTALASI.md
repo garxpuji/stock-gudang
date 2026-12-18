@@ -140,13 +140,18 @@ php artisan tinker
 
 ## 5. Alur Penggunaan Pertama Kali (Quick Start Guide)
 
+Sebelum pengeluaran pertama, superadmin membuka **Kelola Pengguna** dan menyiapkan akun **Staf Gudang** serta **Admin Gudang** yang berbeda. Pemohon cukup menghubungi staf melalui saluran yang biasa digunakan.
+
 Setelah login untuk pertama kali, ikuti urutan operasional berikut:
 
 ```mermaid
 flowchart LR
     A["1. Input Data Master<br>(Satuan, Kategori, Rak, Supplier)"] --> B["2. Buat Katalog Produk<br>(ONT, Dropcore, Patchcord)"]
     B --> C["3. Transaksi Barang Masuk<br>(Inbound / Pengadaan)"]
-    C --> D["4. Transaksi Barang Keluar<br>(Outbound Teknisi Lapangan)"]
+    C --> R["Staf mencatat permintaan"]
+    R --> A{"Persetujuan admin"}
+    A -->|Disetujui| D["4. Konfirmasi serah terima"]
+    A -->|Ditolak| T["Alasan tercatat tanpa mutasi"]
     D --> E["5. Retur & QC<br>(Restock Baik / Karantina Rusak)"]
     E --> F["6. Resolusi Karantina<br>(RMA Vendor / Pemusnahan)"]
     F --> G["7. Stok Opname & Audit<br>(Penyesuaian Fisik)"]
@@ -162,9 +167,11 @@ flowchart LR
 3. **Barang Masuk / Inbound** (Menu *Barang Masuk*):
    - Catat penerimaan barang dari vendor.
    - Input Serial Number secara fleksibel (dipisahkan koma atau baris baru). Sistem otomatis membuat entri `ProductSerial` berstatus `AVAILABLE`.
-4. **Barang Keluar / Outbound** (Menu *Barang Keluar*):
-   - Alokasikan material ke teknisi lapangan (tiket PSB / Maintenance).
-   - Cetak langsung **Surat Bukti Pengeluaran Barang (Surat Jalan)** fisik.
+4. **Permintaan Barang dan Barang Keluar**
+   - Staf mencatat pemohon, tim, tujuan, SPK bila ada, serta jumlah per barang. Simpan draft atau pilih **Kirim ke admin**. Hanya pembuat yang dapat mengubah dan mengirim draft.
+   - Admin membuka **Menunggu persetujuan**. Pilih **Setujui permintaan** untuk mencadangkan seluruh barang atau **Tolak permintaan** dan tuliskan alasannya. Superadmin dapat membantu kedua peran, tetapi tidak boleh menyetujui pengajuan sendiri.
+   - Staf membuka **Siap diserahkan**, memilih nomor seri bila diperlukan, mencocokkan pemohon, lalu memilih **Konfirmasi serah terima** ketika barang diberikan. Saat itulah stok berkurang dan surat jalan tersedia di **Barang Keluar**.
+   - Untuk mengganti barang atau jumlah setelah dikirim, batalkan permintaan dan buat pengajuan baru. Pembatalan sebelum serah terima melepaskan cadangan. Setelah serah terima, gunakan proses retur.
 5. **Retur & QC** (Menu *Retur Barang*):
    - Terima pengembalian material dari teknisi.
    - Tetapkan hasil QC: unit **Baik** otomatis kembali ke stok aktif, unit **Rusak** otomatis masuk ke **Area Karantina**.
@@ -177,13 +184,24 @@ flowchart LR
 
 ---
 
+### Notifikasi grup Telegram
+
+1. Buat bot melalui [BotFather](https://t.me/BotFather) dengan perintah `/newbot`. Tambahkan bot ke grup internal gudang dan beri izin mengirim pesan. Siapkan ID numerik grup yang diawali tanda minus.
+2. Gunakan `QUEUE_CONNECTION=database` di `.env`. Isi `APP_URL` dengan alamat aplikasi yang bisa dibuka dari ponsel tim, misalnya `https://gudang.example.com`. Alamat lokal seperti `127.0.0.1` membuat bot mengirim pesan tanpa tombol **Buka Permintaan**. Tombol tersebut membuka halaman detail yang memerlukan login.
+3. Untuk instalasi yang sudah ada, jalankan `php artisan migrate` dan `npm run build`. Jika konfigurasi dicache, perbarui dengan `php artisan config:cache`. Jalankan `php artisan queue:work` di terminal terpisah atau aktifkan layanan worker pada [panduan Linux](DEPLOYMENT_LINUX.md). Muat ulang worker yang sudah berjalan setiap kali kode atau konfigurasi berubah.
+4. Login sebagai superadmin, buka **Integrasi Telegram** di `/settings/telegram`, isi token bot dan ID grup, centang **Aktifkan notifikasi grup** dan pilih **Simpan pengaturan**. Token disimpan terenkripsi dengan kunci aplikasi. Jangan mengirimkannya ke grup atau memasukkannya ke repositori.
+5. Pilih **Kirim pesan uji ke grup**, lalu **Muat ulang** untuk melihat hasil. Jika status tetap **Dalam antrean**, periksa worker. Jika gagal, periksa ID grup, token, izin bot dan koneksi HTTPS server ke Telegram. Worker mencoba hingga empat kali dengan jeda 15, 60, dan 180 detik. Setelah gagal, superadmin dapat memilih **Kirim ulang** untuk grup yang sama.
+
+Bot mengirim notifikasi setelah pengajuan, persetujuan, penolakan, pembatalan permintaan yang sudah dikirim, dan serah terima. Draft tidak dikirim. Pesan berisi nama, tim, tujuan, SPK, barang, petugas, dan alasan bila ada. Gunakan grup internal yang sesuai dan hindari mencantumkan data sensitif dalam tujuan maupun alasan. Nomor telepon dan nomor seri tidak disertakan. Riwayat yang dilewati saat bot nonaktif tidak dikirim otomatis ketika bot diaktifkan.
+
 ## 6. Menjalankan Pengujian Otomatis (Testing Suite)
 
 Untuk memvalidasi integritas seluruh fitur, modul, dan alur operasional:
 ```bash
 php vendor/bin/phpunit
 ```
-Seluruh 29 test case (197 assertions) mencakup:
+Gunakan database uji terpisah karena pengujian membuat ulang tabel. Cakupan pengujian antara lain
+- `StockRequestTest.php` (hak akses, persetujuan, stok cadangan, pencegahan pengeluaran ganda, dan Telegram dengan HTTP simulasi)
 - `UserControllerTest.php` (CRUD pengguna & validasi)
 - `MasterDataTest.php` (CRUD Kategori, Satuan, Lokasi, Supplier)
 - `EndToEndWorkflowTest.php` (Siklus penuh gudang ISP dari database kosong hingga cetak laporan)

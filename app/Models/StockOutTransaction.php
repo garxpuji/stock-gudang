@@ -14,6 +14,7 @@ class StockOutTransaction extends Model
 
     protected $fillable = [
         'transaction_code',
+        'stock_request_id',
         'recipient_type',
         'picked_up_by',
         'recipient_department_or_team',
@@ -39,6 +40,11 @@ class StockOutTransaction extends Model
     public function dispatchedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dispatched_by_user_id');
+    }
+
+    public function stockRequest(): BelongsTo
+    {
+        return $this->belongsTo(StockRequest::class);
     }
 
     public function items(): HasMany

@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\ProductSerial;
 use App\Models\ReturnTransaction;
 use App\Models\StockOutTransaction;
+use App\Models\StockRequest;
 use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\InitialTransactionsSeeder;
@@ -116,22 +117,12 @@ class HttpControllersTest extends TestCase
             ->where('status', SerialStatus::AVAILABLE)
             ->firstOrFail();
 
-        // 1. Render create form & verify serialized JSON payload is valid
-        $responseCreate = $this->actingAs($this->admin)->get(route('stock-out.create'));
-        $responseCreate->assertStatus(200);
-        $responseCreate->assertSee('Loket Pengeluaran Barang');
+        $staff = User::factory()->create(['role' => 'staff_gudang']);
+        $this->actingAs($staff)->get(route('stock-requests.create'))->assertOk()
+            ->assertSee('Buat Permintaan Barang')->assertDontSee($serial->serial_number);
 
-        $html = $responseCreate->getContent();
-        $this->assertMatchesRegularExpression('/<script id="outbound-serials-json" type="application\/json">(.*?)<\/script>/s', $html);
-        preg_match('/<script id="outbound-serials-json" type="application\/json">(.*?)<\/script>/s', $html, $matches);
-        $decodedSerials = json_decode(trim($matches[1] ?? ''), true);
-        $this->assertSame(JSON_ERROR_NONE, json_last_error());
-        $this->assertIsArray($decodedSerials);
-        $this->assertArrayHasKey((string) $product->id, $decodedSerials);
-        $this->assertContains($serial->serial_number, array_column($decodedSerials[(string) $product->id], 'serial_number'));
-
-        // 2. Submit dispatch
-        $responseStore = $this->actingAs($this->admin)->post(route('stock-out.store'), [
+        $this->post(route('stock-requests.store'), [
+            'intent' => 'submit',
             'recipient_type' => RecipientType::TEKNISI->value,
             'picked_up_by' => 'Rahmat Teknisi',
             'recipient_department_or_team' => 'Tim Fiber 1',
@@ -142,12 +133,15 @@ class HttpControllersTest extends TestCase
                 [
                     'product_id' => $product->id,
                     'qty' => 1,
-                    'serial_ids' => [$serial->id],
                 ],
             ],
-        ]);
-
-        $responseStore->assertRedirect();
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $order = StockRequest::sole();
+        $this->actingAs($this->admin)->post(route('stock-requests.approve', $order))->assertSessionHas('success');
+        $this->actingAs($staff)->get(route('stock-requests.show', $order))->assertOk()->assertSee($serial->serial_number);
+        $this->post(route('stock-requests.dispatch', $order), [
+            'serials' => [$product->id => [$serial->id]],
+        ])->assertRedirect()->assertSessionHas('success');
         $this->assertDatabaseHas('stock_out_transactions', [
             'picked_up_by' => 'Rahmat Teknisi',
             'reference_ticket_no' => 'SPK-TEST-HTTP-01',
@@ -358,7 +352,7 @@ class HttpControllersTest extends TestCase
 
         $this->actingAs($staff)->get(route('dashboard'))->assertStatus(200);
         $this->actingAs($staff)->get(route('products.index'))->assertStatus(200);
-        $this->actingAs($staff)->get(route('stock-out.create'))->assertStatus(200);
+        $this->actingAs($staff)->get(route('stock-requests.create'))->assertStatus(200);
 
         $this->actingAs($staff)->get(route('users.index'))->assertStatus(403);
         $this->actingAs($staff)->get(route('products.create'))->assertStatus(403);
@@ -396,7 +390,7 @@ class HttpControllersTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-12-10 18:00:00', 'UTC'), function (): void {
             $this->actingAs($this->admin)->get(route('stock-in.create'))->assertSee('value="2026-12-11"', false);
-            $this->get(route('stock-out.create'))->assertSee('value="2026-12-11T01:00"', false);
+            $this->get(route('stock-requests.index'))->assertOk();
             $this->get(route('returns.create'))->assertSee('value="2026-12-11T01:00"', false);
         });
     }
@@ -405,7 +399,9 @@ class HttpControllersTest extends TestCase
     {
         $product = Product::where('sku', 'CBL-DC-1C-MTR')->firstOrFail();
 
-        $this->actingAs($this->admin)->post(route('stock-out.store'), [
+        $staff = User::factory()->create(['role' => 'staff_gudang']);
+        $this->actingAs($staff)->post(route('stock-requests.store'), [
+            'intent' => 'submit',
             'recipient_type' => RecipientType::TEKNISI->value,
             'picked_up_by' => '+cmd|calc',
             'recipient_department_or_team' => 'Tim Fiber',
@@ -420,6 +416,9 @@ class HttpControllersTest extends TestCase
             ],
         ])->assertRedirect();
 
+        $order = StockRequest::sole();
+        $this->actingAs($this->admin)->post(route('stock-requests.approve', $order))->assertSessionHas('success');
+        $this->actingAs($staff)->post(route('stock-requests.dispatch', $order))->assertSessionHas('success');
         $response = $this->actingAs($this->admin)->get(route('export.stock-out', ['type' => 'excel']));
         $response->assertStatus(200);
 

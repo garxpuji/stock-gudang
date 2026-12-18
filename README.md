@@ -18,6 +18,8 @@ Aplikasi manajemen pergudangan dan logistik telekomunikasi internet service prov
    - Pencatatan PO, Surat Jalan Vendor, Kurir, dan harga beli satuan.
    - Input Serial Number secara fleksibel (koma / baris baru) dengan registrasi otomatis ke buku besar `ProductSerial`.
 4. **Pengeluaran Barang ke Teknisi Lapangan (Outbound Dispatch)**:
+   - Staf mencatat permintaan atas nama pemohon dan admin memberi persetujuan di aplikasi. Barang dicadangkan sampai serah terima atau pembatalan.
+   - [Notifikasi grup Telegram](PANDUAN_INSTALASI.md#notifikasi-grup-telegram) dengan riwayat pengiriman dan percobaan ulang melalui Laravel Queue.
    - Pencatatan SPK / Tiket PSB / Maintenance, nama teknisi penerima, dan divisi.
    - Alokasi unit Serial Number spesifik berstatus `AVAILABLE`.
    - Cetak langsung **Surat Bukti Pengeluaran Barang (Surat Jalan)** resmi ber-kop perusahaan.
@@ -90,13 +92,11 @@ Akun pengguna awal dikonfigurasi melalui seeder internal (`database/seeders/User
 
 ## 🧪 Pengujian Otomatis (Testing)
 
-Proyek ini dilengkapi dengan 29 test case otomatis (197 assertions) yang memverifikasi integritas seluruh controller, actions, validasi, dan alur end-to-end gudang:
+Pengujian otomatis mencakup controller, validasi, transaksi, persetujuan, dan pengiriman notifikasi Telegram dengan respons simulasi. Gunakan database uji terpisah karena tabel akan dibuat ulang.
 
 ```bash
 php vendor/bin/phpunit
 ```
-
-Hasil uji: **100% PASSED** (0 Failures, 0 Errors).
 
 ---
 

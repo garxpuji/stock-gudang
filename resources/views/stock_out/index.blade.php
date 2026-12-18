@@ -39,11 +39,11 @@
                 </div>
             </div>
 
-            <a href="{{ route('stock-out.create') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm shadow-xs transition-colors cursor-pointer min-h-[44px]">
+            <a href="{{ auth()->user()->canHandleStockRequests() ? route('stock-requests.create') : route('stock-requests.index', ['status' => 'PENDING']) }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm shadow-xs transition-colors cursor-pointer min-h-[44px]">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                 </svg>
-                <span>Form Serah Terima (Loket)</span>
+                <span>{{ auth()->user()->canHandleStockRequests() ? 'Buat permintaan' : 'Tinjau permintaan' }}</span>
             </a>
         </div>
     </div>
@@ -52,7 +52,7 @@
     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
         <form method="GET" action="{{ route('stock-out.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             <div class="lg:col-span-2 relative">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari No. Transaksi / No. Tiket SPK..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari transaksi, permintaan, SPK..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-500">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
@@ -123,6 +123,9 @@
                             <a href="{{ route('stock-out.show', $tx) }}" class="font-mono font-bold text-emerald-700 hover:underline block">
                                 {{ $tx->transaction_code }}
                             </a>
+                            @if($tx->stockRequest)
+                                <a class="block font-mono text-xs text-slate-600 hover:underline" href="{{ route('stock-requests.show', $tx->stockRequest) }}">{{ $tx->stockRequest->code }}</a>
+                            @endif
                             <span class="text-xs text-slate-400 block mt-0.5">{{ $tx->transaction_date->format('d/m/Y H:i') }}</span>
                         </td>
 
@@ -190,6 +193,9 @@
                         <a href="{{ route('stock-out.show', $tx) }}" class="font-mono text-xs font-bold text-emerald-700">
                             {{ $tx->transaction_code }}
                         </a>
+                            @if($tx->stockRequest)
+                                <a class="block font-mono text-xs text-slate-600 hover:underline" href="{{ route('stock-requests.show', $tx->stockRequest) }}">{{ $tx->stockRequest->code }}</a>
+                            @endif
                         <span class="text-xs text-slate-400 block">{{ $tx->transaction_date->format('d/m/Y H:i') }}</span>
                     </div>
                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border {{ $tx->recipient_type->badge() }}">
@@ -216,7 +222,7 @@
                 </div>
             </div>
             @empty
-            <div class="p-8 text-center text-sm text-slate-600">Belum ada pengeluaran barang. Klik <strong>Form Serah Terima (Loket)</strong> untuk mencatat pengeluaran.</div>
+            <div class="p-8 text-center text-sm text-slate-600">Pengeluaran akan muncul setelah staf mengonfirmasi serah terima di menu Permintaan Barang.</div>
             @endforelse
         </div>
 

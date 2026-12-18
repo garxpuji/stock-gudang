@@ -339,7 +339,9 @@ tar -xzf "$restore_dir/storage-app.tar.gz" -C /var/www/stock-gudang-staging/shar
 
 Di staging, atur konfigurasi pemulihan dari salinan rahasia dan cocokkan kepemilikan `storage`. Periksa login, katalog, kartu stok, dan akses foto bukti dari aplikasi. Jalankan `php artisan stock:check-serials`. Tindak lanjuti SKU yang muncul dengan stok opname berdasarkan nomor seri aktif dan karantina yang ditemukan secara fisik. Jalankan kembali pemeriksaan setelah rekonsiliasi. Simpan hasil uji dan waktu pemulihan sebagai bukti sebelum go-live.
 
-### 3. Systemd Service untuk Queue Worker (Opsional & Disarankan)
+### 3. Systemd Service untuk Queue Worker
+
+Untuk [notifikasi Telegram](PANDUAN_INSTALASI.md#notifikasi-grup-telegram), gunakan `QUEUE_CONNECTION=database` dan pastikan worker berjalan. Gunakan alamat HTTPS yang dapat dibuka tim sebagai `APP_URL`. Setelah rilis, pastikan worker memuat kode terbaru sebelum menguji pengiriman dari menu **Integrasi Telegram**.
 Buat service file systemd agar proses antrean berjalan di background secara andal:
 ```bash
 sudo nano /etc/systemd/system/stock-gudang-worker.service

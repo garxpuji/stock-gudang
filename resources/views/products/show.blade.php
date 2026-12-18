@@ -38,9 +38,9 @@
     <!-- KPI CARDS DETAIL STOK -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Stok Aktif Tersedia</span>
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Stok fisik aktif</span>
             <span class="text-2xl font-bold text-slate-900 mt-1 block">{{ $product->formatted_stock }}</span>
-            <span class="text-xs text-slate-400 mt-0.5 block">Siap didistribusikan ke teknisi</span>
+            <span class="text-xs text-slate-400 mt-0.5 block">Bebas {{ $product->available_stock }} · Dicadangkan {{ (float) $product->reserved_stock }}</span>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
@@ -177,9 +177,9 @@
             <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 space-y-3">
                 <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">Aksi Cepat Logistik</h3>
                 
-                <a href="{{ route('stock-out.create') }}" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors shadow-xs">
+                <a href="{{ auth()->user()->canHandleStockRequests() ? route('stock-requests.create', ['product' => $product->id]) : route('stock-requests.index', ['status' => 'PENDING']) }}" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors shadow-xs">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                    <span>Serah Terima ke Teknisi</span>
+                    <span>{{ auth()->user()->canHandleStockRequests() ? 'Buat permintaan' : 'Tinjau permintaan' }}</span>
                 </a>
 
                 <a href="{{ route('stock-in.create') }}" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">

@@ -7,6 +7,7 @@ use App\Actions\OutboundStockAction;
 use App\Actions\ProcessReturnAction;
 use App\Actions\ResolveDamagedGoodsAction;
 use App\Actions\StockOpnameAction;
+use App\Actions\StockRequestWorkflow;
 use App\Enums\DamageCategory;
 use App\Enums\DamagedActionTaken;
 use App\Enums\MutationType;
@@ -19,6 +20,7 @@ use App\Models\DamagedGood;
 use App\Models\Product;
 use App\Models\ProductSerial;
 use App\Models\StockMutation;
+use App\Models\StockOutTransaction;
 use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\InitialTransactionsSeeder;
@@ -92,6 +94,22 @@ class ActionsTest extends TestCase
         $this->assertEquals(2, (float) $mutation->qty);
     }
 
+    private function dispatchWithApproval(array $data): StockOutTransaction
+    {
+        $staff = User::factory()->create(['role' => 'staff_gudang']);
+        $workflow = new StockRequestWorkflow;
+        $serials = [];
+        foreach ($data['items'] as $i => $item) {
+            $serials[$item['product_id']] = $item['serial_ids'] ?? [];
+            unset($data['items'][$i]['serial_ids']);
+        }
+        unset($data['transaction_date']);
+        $draft = $workflow->saveDraft($staff, $data + ['intent' => 'submit']);
+        $workflow->review($draft, $this->admin, true);
+
+        return (new OutboundStockAction)->execute($draft, $staff, $serials);
+    }
+
     public function test_outbound_stock_action_deducts_stock_and_validates_limits(): void
     {
         $product = Product::where('sku', 'ONT-ZTE-F609')->firstOrFail();
@@ -100,8 +118,7 @@ class ActionsTest extends TestCase
             ->where('status', SerialStatus::AVAILABLE)
             ->firstOrFail();
 
-        $action = new OutboundStockAction;
-        $transaction = $action->execute([
+        $transaction = $this->dispatchWithApproval([
             'recipient_type' => RecipientType::TEKNISI,
             'picked_up_by' => 'Joko Susilo',
             'recipient_department_or_team' => 'Tim PSB 2',
@@ -114,7 +131,7 @@ class ActionsTest extends TestCase
                     'serial_ids' => [$serial->id],
                 ],
             ],
-        ], $this->admin->id);
+        ]);
 
         $this->assertNotNull($transaction);
         $product->refresh();
@@ -126,7 +143,7 @@ class ActionsTest extends TestCase
 
         // Test insufficient stock throws exception
         $this->expectException(InsufficientStockException::class);
-        $action->execute([
+        $this->dispatchWithApproval([
             'recipient_type' => RecipientType::TEKNISI,
             'picked_up_by' => 'Joko Susilo',
             'recipient_department_or_team' => 'Tim PSB 2',
@@ -137,7 +154,7 @@ class ActionsTest extends TestCase
                     'qty' => 99999,
                 ],
             ],
-        ], $this->admin->id);
+        ]);
     }
 
     public function test_process_return_action_qc_branching(): void
@@ -254,10 +271,8 @@ class ActionsTest extends TestCase
             ->where('status', SerialStatus::AVAILABLE)
             ->firstOrFail();
 
-        $action = new OutboundStockAction;
-
         $this->expectException(InvalidSerialException::class);
-        $action->execute([
+        $this->dispatchWithApproval([
             'recipient_type' => RecipientType::TEKNISI,
             'picked_up_by' => 'Joko Susilo',
             'recipient_department_or_team' => 'Tim PSB 2',
@@ -269,17 +284,15 @@ class ActionsTest extends TestCase
                     'serial_ids' => [$serial->id],
                 ],
             ],
-        ], $this->admin->id);
+        ]);
     }
 
     public function test_outbound_stock_action_rejects_missing_serials_for_serialized_product(): void
     {
         $product = Product::where('sku', 'ONT-ZTE-F609')->firstOrFail();
 
-        $action = new OutboundStockAction;
-
         $this->expectException(InvalidSerialException::class);
-        $action->execute([
+        $this->dispatchWithApproval([
             'recipient_type' => RecipientType::TEKNISI,
             'picked_up_by' => 'Joko Susilo',
             'recipient_department_or_team' => 'Tim PSB 2',
@@ -290,7 +303,7 @@ class ActionsTest extends TestCase
                     'qty' => 1,
                 ],
             ],
-        ], $this->admin->id);
+        ]);
     }
 
     public function test_outbound_stock_action_rejects_serial_ids_on_non_serialized_product(): void
@@ -301,10 +314,8 @@ class ActionsTest extends TestCase
             ->where('status', SerialStatus::AVAILABLE)
             ->firstOrFail();
 
-        $action = new OutboundStockAction;
-
         try {
-            $action->execute([
+            $this->dispatchWithApproval([
                 'recipient_type' => RecipientType::TEKNISI,
                 'picked_up_by' => 'Joko Susilo',
                 'recipient_department_or_team' => 'Tim PSB 2',
@@ -316,7 +327,7 @@ class ActionsTest extends TestCase
                         'serial_ids' => [$otherSerial->id],
                     ],
                 ],
-            ], $this->admin->id);
+            ]);
             $this->fail('Expected InvalidSerialException was not thrown.');
         } catch (InvalidSerialException $e) {
             $otherSerial->refresh();
@@ -327,25 +338,23 @@ class ActionsTest extends TestCase
     public function test_transaction_code_generator_increments_atomically(): void
     {
         $product = Product::where('sku', 'CBL-DC-1C-MTR')->firstOrFail();
-        $action = new OutboundStockAction;
 
-        $tx1 = $action->execute([
+        $this->travelTo(now()->setDate(2026, 12, 1));
+        $tx1 = $this->dispatchWithApproval([
             'recipient_type' => RecipientType::TEKNISI,
             'picked_up_by' => 'Teknisi A',
             'recipient_department_or_team' => 'Tim A',
             'purpose' => 'PSB 1',
-            'transaction_date' => '2026-12-01 10:00:00',
             'items' => [['product_id' => $product->id, 'qty' => 5]],
-        ], $this->admin->id);
+        ]);
 
-        $tx2 = $action->execute([
+        $tx2 = $this->dispatchWithApproval([
             'recipient_type' => RecipientType::TEKNISI,
             'picked_up_by' => 'Teknisi B',
             'recipient_department_or_team' => 'Tim B',
             'purpose' => 'PSB 2',
-            'transaction_date' => '2026-12-01 10:05:00',
             'items' => [['product_id' => $product->id, 'qty' => 5]],
-        ], $this->admin->id);
+        ]);
 
         $this->assertEquals('OUT-202612-0001', $tx1->transaction_code);
         $this->assertEquals('OUT-202612-0002', $tx2->transaction_code);
