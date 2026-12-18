@@ -201,7 +201,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 function toolAuditForm(config) {
     const mapTool = (t) => ({
         ...t,

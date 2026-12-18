@@ -81,7 +81,7 @@
                                 </a>
 
                                 @if($unit->products_count === 0)
-                                <form method="POST" action="{{ route('units.destroy', $unit) }}" onsubmit="return confirm('Hapus satuan {{ addslashes($unit->name) }}?');" class="inline">
+                                <form method="POST" action="{{ route('units.destroy', $unit) }}" data-confirm="Hapus satuan {{ $unit->name }}?" x-on:submit="if (!confirm($el.dataset.confirm)) $event.preventDefault()" class="inline">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="inline-flex items-center px-2.5 py-1.5 min-h-[38px] text-xs font-semibold text-rose-700 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200 transition-colors cursor-pointer" title="Hapus Satuan">

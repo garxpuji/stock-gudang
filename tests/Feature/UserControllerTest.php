@@ -111,7 +111,9 @@ class UserControllerTest extends TestCase
     {
         $targetUser = User::where('email', 'gudang@gayuhmedia.id')->firstOrFail();
 
-        $response = $this->actingAs($this->admin)->delete(route('users.destroy', $targetUser));
+        $response = $this->actingAs($this->admin)->delete(route('users.destroy', $targetUser), [
+            'current_password' => 'password',
+        ]);
         $response->assertRedirect(route('users.index'));
         $response->assertSessionHas('success');
 

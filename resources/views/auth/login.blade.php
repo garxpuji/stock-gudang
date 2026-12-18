@@ -49,7 +49,7 @@
                         type="email"
                         name="email"
                         id="email"
-                        value="{{ old('email') }}"
+                        value="{{ is_string(old('email')) ? old('email') : '' }}"
                         placeholder="nama@gayuhmedia.id"
                         autocomplete="username"
                         inputmode="email"

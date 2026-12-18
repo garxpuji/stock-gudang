@@ -25,19 +25,19 @@ use Illuminate\Support\Facades\Route;
 // Guest Authentication
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
-Route::post('/quick-login', [AuthController::class, 'quickLogin'])->middleware('throttle:login')->name('quick-login');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Protected Warehouse Routes
-Route::middleware(['web', 'auth', 'active'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard', [DashboardController::class, 'index']);
 
     // Manajemen Pengguna (Khusus Superadmin)
     Route::middleware('role:superadmin')->group(function () {
-        Route::resource('users', UserController::class);
+        Route::resource('users', UserController::class)->except('show')
+            ->middlewareFor(['store', 'update', 'destroy'], 'throttle:admin-changes');
         Route::get('settings/telegram', [TelegramSettingController::class, 'edit'])->name('telegram.edit');
-        Route::put('settings/telegram', [TelegramSettingController::class, 'update'])->name('telegram.update');
+        Route::put('settings/telegram', [TelegramSettingController::class, 'update'])->middleware('throttle:admin-changes')->name('telegram.update');
         Route::post('settings/telegram/test', [TelegramSettingController::class, 'test'])->middleware('throttle:5,1')->name('telegram.test');
         Route::post('settings/telegram/{log}/retry', [TelegramSettingController::class, 'retry'])->middleware('throttle:10,1')->name('telegram.retry');
     });

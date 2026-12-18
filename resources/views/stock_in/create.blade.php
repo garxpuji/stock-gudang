@@ -141,7 +141,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     function inboundForm(oldItems, trackedProductIds) {
         const newItem = (values = {}) => ({
             product_id: String(values?.product_id ?? ''),

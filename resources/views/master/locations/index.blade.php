@@ -77,7 +77,7 @@
                                     </a>
 
                                     @if($loc->products_count === 0)
-                                        <form method="POST" action="{{ route('locations.destroy', $loc) }}" onsubmit="return confirm('Hapus lokasi {{ addslashes($loc->name) }}?');" class="inline">
+                                        <form method="POST" action="{{ route('locations.destroy', $loc) }}" data-confirm="Hapus lokasi {{ $loc->name }}?" x-on:submit="if (!confirm($el.dataset.confirm)) $event.preventDefault()" class="inline">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="inline-flex items-center px-2.5 py-1.5 min-h-[38px] text-xs font-semibold text-rose-700 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200 transition-colors cursor-pointer" title="Hapus Lokasi">

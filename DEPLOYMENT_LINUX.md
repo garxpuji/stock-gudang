@@ -172,7 +172,7 @@ LOG_LEVEL=warning
 ```
 
 > [!CAUTION]
-> Pastikan nilai `APP_DEBUG=false` dan `APP_ENV=production` selalu dipertahankan di server produksi. Mengaktifkan `APP_DEBUG=true` di lingkungan produksi akan membocorkan *stack trace*, path direktori server, dan variabel sensitif `.env` ke publik saat terjadi error.
+> Gunakan `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_ENCRYPT=true`, dan `SESSION_SECURE_COOKIE=true`. Di produksi, aplikasi mematikan debug, mengenkripsi sesi, dan mewajibkan atribut Secure serta HttpOnly untuk cookie sesi. Aktifkan HTTPS sebelum menguji login. Jika TLS berakhir di reverse proxy, isi `TRUSTED_PROXIES` hanya dengan alamat proxy yang dikelola. Pengguna dengan sesi lama yang belum terenkripsi perlu login kembali setelah pembaruan.
 
 ### 3. Install Dependensi PHP (Optimasi Produksi)
 ```bash
@@ -201,9 +201,11 @@ npm run build
 ```bash
 sudo -u www-data php artisan migrate --force
 
-# Jalankan seeder akun awal HANYA saat instalasi pertama dengan password kuat dari environment:
-INITIAL_ADMIN_PASSWORD='<ganti_dengan_password_kuat_min_10_karakter>' sudo -E -u www-data php artisan db:seed --class=UserSeeder --force
+# Instalasi pertama saja. Masukkan kata sandi pada prompt tersembunyi.
+sudo -u www-data php artisan db:seed --class=UserSeeder --force
 ```
+
+Seeder membuat satu Superadmin jika tabel pengguna kosong. Gunakan kata sandi unik dengan huruf dan angka, minimal 10 karakter dan maksimal 72 byte untuk bcrypt. Untuk instalasi otomatis, berikan `INITIAL_ADMIN_PASSWORD` lewat pengelola rahasia hanya selama proses seeding. Pada instalasi lama, periksa akun aktif dan ganti kata sandi awal atau kata sandi bersama lewat **Kelola Pengguna**.
 
 ### 7. Hubungkan penyimpanan publik lama jika digunakan
 

@@ -22,11 +22,14 @@ class TelegramSettingController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $setting = TelegramSetting::current();
-        $validator = Validator::make($request->only('bot_token', 'chat_id', 'enabled'), [
+        $validator = Validator::make($request->only('bot_token', 'chat_id', 'enabled', 'current_password'), [
+            'current_password' => ['required', 'string', 'current_password'],
             'bot_token' => [$setting->exists ? 'nullable' : 'required', 'string', 'max:200', 'regex:/^\d+:[A-Za-z0-9_-]+$/D'],
             'chat_id' => ['required', 'string', 'regex:/^-[1-9][0-9]{1,19}$/D'],
             'enabled' => 'sometimes|boolean',
         ], [
+            'current_password.required' => 'Masukkan kata sandi Superadmin Anda untuk menyimpan pengaturan Telegram.',
+            'current_password.current_password' => 'Kata sandi Superadmin yang Anda masukkan tidak sesuai.',
             'bot_token.required' => 'Masukkan token bot dari BotFather.',
             'bot_token.regex' => 'Format token bot tidak sesuai.',
             'chat_id.regex' => 'Gunakan ID numerik grup Telegram yang diawali tanda minus.',

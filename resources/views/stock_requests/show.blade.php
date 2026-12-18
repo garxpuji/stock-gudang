@@ -88,7 +88,7 @@
                 @elseif($canDispatch)
                     <h2 class="font-bold text-base">Serah terima</h2>
                     <p class="text-slate-600">Cocokkan penerima dan barang. Stok akan berkurang setelah konfirmasi.</p>
-                    <form id="handover" method="POST" action="{{ route('stock-requests.dispatch', $stockRequest) }}" onsubmit="return confirm('Barang sudah diserahkan ke pemohon? Stok akan dikurangi.')">@csrf
+                    <form id="handover" method="POST" action="{{ route('stock-requests.dispatch', $stockRequest) }}" x-on:submit="if (!confirm('Barang sudah diserahkan ke pemohon? Stok akan dikurangi.')) $event.preventDefault()">@csrf
                         <button class="request-primary w-full">Konfirmasi serah terima</button>
                     </form>
                 @elseif($stockRequest->stockOut)

@@ -26,13 +26,13 @@
     <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-2">
         <span class="text-xs font-bold text-emerald-900 uppercase tracking-wider block">Pilihan Cepat Vendor ISP:</span>
         <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="document.getElementById('name').value='PT Fiberhome Technologies Indonesia'; document.getElementById('code').value='FBT'; document.getElementById('contact_name').value='Account Manager ISP';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('name').value='PT Fiberhome Technologies Indonesia'; document.getElementById('code').value='FBT'; document.getElementById('contact_name').value='Account Manager ISP';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + PT Fiberhome
             </button>
-            <button type="button" onclick="document.getElementById('name').value='PT ZTE Indonesia'; document.getElementById('code').value='ZTE'; document.getElementById('contact_name').value='Divisi Penjualan GPON';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('name').value='PT ZTE Indonesia'; document.getElementById('code').value='ZTE'; document.getElementById('contact_name').value='Divisi Penjualan GPON';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + PT ZTE Indonesia
             </button>
-            <button type="button" onclick="document.getElementById('name').value='PT Citra Multi Distribusi'; document.getElementById('code').value='CMD'; document.getElementById('contact_name').value='Sales Dropcore';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('name').value='PT Citra Multi Distribusi'; document.getElementById('code').value='CMD'; document.getElementById('contact_name').value='Sales Dropcore';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + PT CMD (Kabel)
             </button>
         </div>

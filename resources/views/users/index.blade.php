@@ -197,13 +197,27 @@
                                     </a>
 
                                     @if(Auth::id() !== $user->id)
-                                        <form method="POST" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun pengguna {{ addslashes($user->name) }}?');" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer" title="Hapus Pengguna">
+                                        <div x-data>
+                                            <button type="button" @click="$refs.confirmDelete.showModal()" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer" title="Hapus Pengguna" aria-label="Hapus akun {{ $user->name }}">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                             </button>
-                                        </form>
+                                            <dialog x-ref="confirmDelete" @close="$refs.deleteForm.reset()" aria-labelledby="delete-title-{{ $user->id }}" class="m-auto w-full max-w-sm rounded-2xl p-6 text-left whitespace-normal shadow-xl backdrop:bg-slate-900/50">
+                                                <form x-ref="deleteForm" method="POST" action="{{ route('users.destroy', $user) }}" class="space-y-4">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <h2 id="delete-title-{{ $user->id }}" class="text-lg font-bold text-slate-900 break-words">Hapus akun {{ $user->name }}?</h2>
+                                                    <p class="text-sm text-slate-600">Akun dengan riwayat transaksi akan dinonaktifkan. Akun lainnya akan dihapus permanen.</p>
+                                                    <label class="block text-sm font-semibold text-slate-700">
+                                                        Kata sandi Superadmin Anda
+                                                        <input class="request-input mt-2" type="password" name="current_password" autocomplete="current-password" required>
+                                                    </label>
+                                                    <div class="flex justify-end gap-3">
+                                                        <button type="button" @click="$refs.confirmDelete.close()" class="request-secondary">Batal</button>
+                                                        <button type="submit" class="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Hapus akun</button>
+                                                    </div>
+                                                </form>
+                                            </dialog>
+                                        </div>
                                     @endif
                                 </div>
                             </td>

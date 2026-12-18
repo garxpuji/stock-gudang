@@ -95,7 +95,7 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:25'],
             'role' => ['required', 'string', Rule::in(['superadmin', 'admin_gudang', 'staff_gudang'])],
-            'password' => ['required', 'string', 'max:128', Password::min(10)->letters()->numbers(), 'confirmed'],
+            'password' => ['bail', 'required', 'string', Password::defaults(), 'confirmed'],
             'is_active' => ['nullable', 'boolean'],
             'current_password' => ['required', 'string', 'current_password'],
         ], [
@@ -135,7 +135,8 @@ class UserController extends Controller
     {
         $this->authorizeAdminAccess();
 
-        $isSensitiveChange = ($request->input('role') !== $user->role)
+        $isSensitiveChange = ($request->input('email') !== $user->email)
+            || ($request->input('role') !== $user->role)
             || $request->filled('password')
             || ($request->boolean('is_active', true) !== (bool) $user->is_active);
 
@@ -144,17 +145,18 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:25'],
             'role' => ['required', 'string', Rule::in(['superadmin', 'admin_gudang', 'staff_gudang'])],
-            'password' => ['nullable', 'string', 'max:128', Password::min(10)->letters()->numbers(), 'confirmed'],
+            'password' => ['bail', 'nullable', 'string', Password::defaults(), 'confirmed'],
             'is_active' => ['nullable', 'boolean'],
             'current_password' => [Rule::requiredIf($isSensitiveChange), 'nullable', 'string', 'current_password'],
         ], [
-            'current_password.required' => 'Kata sandi Superadmin Anda wajib diisi saat mengubah peran, status aktif, atau kata sandi pengguna.',
+            'current_password.required' => 'Masukkan kata sandi Superadmin Anda untuk mengubah email, peran, status aktif, atau kata sandi pengguna.',
             'current_password.current_password' => 'Kata sandi Superadmin yang Anda masukkan tidak sesuai.',
         ]);
 
         // Guard: Jika user sendiri, cegah non-aktifkan diri sendiri
         if (Auth::id() === $user->id && ! $request->boolean('is_active', true)) {
-            return back()->withInput()->with('error', 'Anda tidak dapat menonaktifkan akun yang sedang digunakan.');
+            return back()->withInput($request->only('name', 'email', 'phone', 'role', 'is_active'))
+                ->with('error', 'Anda tidak dapat menonaktifkan akun yang sedang digunakan.');
         }
 
         $data = [
@@ -172,11 +174,11 @@ class UserController extends Controller
         $user->update($data);
 
         if ($isSensitiveChange) {
+            $this->revokeUserSessions($user);
             if (Auth::id() === $user->id) {
-                $request->session()->regenerate();
-                $user->forceFill(['remember_token' => Str::random(60)])->save();
-            } else {
-                $this->revokeUserSessions($user);
+                // Keep only this confirmed session, using the updated password hash.
+                Auth::setUser($user);
+                $request->session()->regenerate(true);
             }
         }
 
@@ -192,13 +194,20 @@ class UserController extends Controller
             ->with('success', "Data pengguna {$user->name} berhasil diperbarui.");
     }
 
-    public function destroy(User $user): RedirectResponse
+    public function destroy(Request $request, User $user): RedirectResponse
     {
         $this->authorizeAdminAccess();
 
         if (Auth::id() === $user->id) {
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
+
+        $request->validate([
+            'current_password' => ['required', 'string', 'current_password'],
+        ], [
+            'current_password.required' => 'Masukkan kata sandi Superadmin Anda untuk menghapus pengguna.',
+            'current_password.current_password' => 'Kata sandi Superadmin yang Anda masukkan tidak sesuai.',
+        ]);
 
         // Cek seluruh relasi transaksi & audit log
         if (

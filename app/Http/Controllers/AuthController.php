@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +22,7 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string', 'max:255', 'email'],
             'password' => ['required', 'string'],
         ]);
 
@@ -52,33 +51,6 @@ class AuthController extends Controller
         return back()->withErrors([
             'email' => 'Email atau kata sandi tidak cocok, atau akun petugas gudang sedang dinonaktifkan.',
         ])->onlyInput('email');
-    }
-
-    public function quickLogin(Request $request): RedirectResponse
-    {
-        abort_unless(app()->environment(['local', 'testing']), 403);
-
-        $validated = $request->validate([
-            'email' => ['nullable', 'email'],
-        ]);
-
-        $email = $validated['email'] ?? 'admin@gayuhmedia.id';
-        $user = User::where('email', $email)->where('is_active', true)->first();
-
-        if ($user) {
-            Auth::login($user);
-            $request->session()->regenerate();
-
-            Log::info('security.quick_login', [
-                'user_id' => $user->id,
-                'email' => $user->email,
-                'ip' => $request->ip(),
-            ]);
-
-            return redirect()->route('dashboard')->with('success', "Masuk sebagai {$user->name} ({$user->role})");
-        }
-
-        return redirect()->route('login');
     }
 
     public function logout(Request $request): RedirectResponse

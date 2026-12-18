@@ -103,7 +103,7 @@ Jalankan migrasi skema tabel dan seeder kredensial akun pengguna:
 php artisan migrate --seed
 ```
 > [!IMPORTANT]
-> Seeder default hanya memasukkan data akun pengguna (Superadmin & Admin Gudang) tanpa data dummy transaksi, sehingga aplikasi langsung siap digunakan dengan database bersih (*clean state*).
+> Saat tabel pengguna kosong, masukkan kata sandi Superadmin pada prompt tersembunyi. Gunakan minimal 10 karakter dengan huruf dan angka, maksimal 72 byte untuk bcrypt. Jika terminal tidak mendukung input tersembunyi, berikan `INITIAL_ADMIN_PASSWORD` melalui variabel lingkungan sementara untuk proses seeding. Jangan menyimpan nilainya di repositori atau riwayat perintah.
 
 ### Langkah 8: Buat Symbolic Link Storage
 Pastikan direktori publik terhubung ke storage untuk upload bukti foto barang rusak:
@@ -129,12 +129,11 @@ Buka browser dan akses:
 
 ## 4. Kredensial Akun Pengguna
 
-Akun pengguna awal dikonfigurasi melalui database seeder internal (`database/seeders/UserSeeder.php`). 
+Pada instalasi baru, masuk dengan alamat Superadmin dari `database/seeders/UserSeeder.php` dan kata sandi yang ditentukan saat instalasi. Buat akun petugas melalui **Kelola Pengguna**. Hanya lingkungan pengujian otomatis yang memakai akun contoh.
 
-Silakan merujuk pada dokumentasi internal tim NOC / Administrator sistem Anda untuk informasi akun login, atau kelola akun pengguna secara mandiri melalui CLI tinker:
-```bash
-php artisan tinker
-```
+Untuk instalasi lama, seeder tidak mengubah akun yang sudah ada. Ganti kata sandi awal yang masih digunakan atau dipakai bersama dan nonaktifkan akun yang tidak diperlukan. Login cepat sudah dihapus.
+
+Superadmin harus mengonfirmasi kata sandinya saat membuat atau menghapus pengguna, mengubah email, peran, status atau kata sandi, serta menyimpan pengaturan Telegram. Perubahan akun dan konfigurasi Telegram memiliki batas gabungan 10 permintaan per menit per Superadmin, termasuk permintaan yang gagal.
 
 ---
 
@@ -193,7 +192,7 @@ flowchart LR
 1. Buat bot melalui [BotFather](https://t.me/BotFather) dengan perintah `/newbot`. Tambahkan bot ke grup internal gudang dan beri izin mengirim pesan. Siapkan ID numerik grup yang diawali tanda minus.
 2. Gunakan `QUEUE_CONNECTION=database` di `.env`. Isi `APP_URL` dengan alamat aplikasi yang bisa dibuka dari ponsel tim, misalnya `https://gudang.example.com`. Alamat lokal seperti `127.0.0.1` membuat bot mengirim pesan tanpa tombol **Buka Permintaan**. Tombol tersebut membuka halaman detail yang memerlukan login.
 3. Untuk instalasi yang sudah ada, jalankan `php artisan migrate` dan `npm run build`. Jika konfigurasi dicache, perbarui dengan `php artisan config:cache`. Jalankan `php artisan queue:work` di terminal terpisah atau aktifkan layanan worker pada [panduan Linux](DEPLOYMENT_LINUX.md). Muat ulang worker yang sudah berjalan setiap kali kode atau konfigurasi berubah.
-4. Login sebagai superadmin, buka **Integrasi Telegram** di `/settings/telegram`, isi token bot dan ID grup, centang **Aktifkan notifikasi grup** dan pilih **Simpan pengaturan**. Token disimpan terenkripsi dengan kunci aplikasi. Jangan mengirimkannya ke grup atau memasukkannya ke repositori.
+4. Login sebagai Superadmin, buka **Integrasi Telegram** di `/settings/telegram`, isi token bot dan ID grup, centang **Aktifkan notifikasi grup**, masukkan kata sandi Superadmin Anda lalu pilih **Simpan pengaturan**. Token disimpan terenkripsi dengan kunci aplikasi. Jangan mengirimkannya ke grup atau memasukkannya ke repositori.
 5. Pilih **Kirim pesan uji ke grup**, lalu **Muat ulang** untuk melihat hasil. Jika status tetap **Dalam antrean**, periksa worker. Jika gagal, periksa ID grup, token, izin bot dan koneksi HTTPS server ke Telegram. Worker mencoba hingga empat kali dengan jeda 15, 60, dan 180 detik. Setelah gagal, superadmin dapat memilih **Kirim ulang** untuk grup yang sama.
 
 Bot mengirim notifikasi setelah pengajuan, persetujuan, penolakan, pembatalan permintaan yang sudah dikirim, dan serah terima. Draft tidak dikirim. Pesan berisi nama, tim, tujuan, SPK, barang, petugas, dan alasan bila ada. Gunakan grup internal yang sesuai dan hindari mencantumkan data sensitif dalam tujuan maupun alasan. Nomor telepon dan nomor seri tidak disertakan. Riwayat yang dilewati saat bot nonaktif tidak dikirim otomatis ketika bot diaktifkan.

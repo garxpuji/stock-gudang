@@ -110,7 +110,8 @@
                 <label for="current_password" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                     Konfirmasi Kata Sandi Superadmin Anda
                 </label>
-                <input type="password" name="current_password" id="current_password" placeholder="Wajib diisi jika mengubah peran, status aktif, atau kata sandi" class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                <input type="password" name="current_password" id="current_password" autocomplete="current-password" class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                <p class="mt-1 text-xs text-slate-600">Wajib diisi jika mengubah email, peran, status aktif, atau kata sandi.</p>
             </div>
 
             <!-- Status Aktif Toggle -->

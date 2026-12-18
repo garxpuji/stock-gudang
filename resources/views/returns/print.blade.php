@@ -140,7 +140,7 @@
 <div class="container">
 
     <div class="no-print" style="text-align: right; margin-bottom: 15px;">
-        <button onclick="window.print()" class="btn-print">&#128424; Cetak Bukti Retur</button>
+        <button class="btn-print">&#128424; Cetak Bukti Retur</button>
     </div>
 
     <div class="kop">
@@ -275,5 +275,8 @@
 
 </div>
 
+<script nonce="{{ Vite::cspNonce() }}">
+    document.querySelector('.btn-print').addEventListener('click', () => window.print());
+</script>
 </body>
 </html>

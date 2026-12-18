@@ -201,7 +201,7 @@
 </div>
 
 @push('scripts')
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     function requestForm(recipientType, rows) {
         const row = (item = {}) => ({
             product_id: String(item.product_id ?? ''),

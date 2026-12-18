@@ -70,7 +70,7 @@ npm run build
 # 4. Generate application key
 php artisan key:generate
 
-# 5. Jalankan migrasi dan seeder akun
+# 5. Jalankan migrasi dan masukkan kata sandi awal Superadmin saat diminta
 php artisan migrate --seed
 
 # 6. Hubungkan symbolic link storage
@@ -86,7 +86,7 @@ Akses aplikasi di: **`http://127.0.0.1:8001`**
 
 ## 🔑 Autentikasi & Akun Pengguna
 
-Akun pengguna awal dikonfigurasi melalui seeder internal (`database/seeders/UserSeeder.php`). Hubungi Administrator Sistem / Lead NOC untuk informasi akun login operasional atau kelola akun langsung melalui menu **Kelola User** oleh Superadmin.
+Pada database kosong, seeder membuat satu akun Superadmin. Gunakan **Kelola Pengguna** untuk membuat akun petugas dengan kata sandi masing-masing. Lihat [panduan akun awal](PANDUAN_INSTALASI.md#4-kredensial-akun-pengguna) untuk instalasi baru dan pembaruan.
 
 ---
 

@@ -27,25 +27,25 @@
     <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-2">
         <span class="text-xs font-bold text-emerald-900 uppercase tracking-wider block">Pilihan Cepat Satuan ISP Populer:</span>
         <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="document.getElementById('abbreviation').value='Unit'; document.getElementById('name').value='Unit (Perangkat Aktif)';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('abbreviation').value='Unit'; document.getElementById('name').value='Unit (Perangkat Aktif)';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + Unit (Perangkat)
             </button>
-            <button type="button" onclick="document.getElementById('abbreviation').value='Pcs'; document.getElementById('name').value='Pieces / Biji';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('abbreviation').value='Pcs'; document.getElementById('name').value='Pieces / Biji';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + Pcs (Pieces)
             </button>
-            <button type="button" onclick="document.getElementById('abbreviation').value='Meter'; document.getElementById('name').value='Meter (Panjang Kabel)';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('abbreviation').value='Meter'; document.getElementById('name').value='Meter (Panjang Kabel)';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + Meter (Kabel)
             </button>
-            <button type="button" onclick="document.getElementById('abbreviation').value='Roll'; document.getElementById('name').value='Roll / Gulungan (1000m)';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('abbreviation').value='Roll'; document.getElementById('name').value='Roll / Gulungan (1000m)';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + Roll (Haspe/Roll)
             </button>
-            <button type="button" onclick="document.getElementById('abbreviation').value='Set'; document.getElementById('name').value='Set / Pasang';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('abbreviation').value='Set'; document.getElementById('name').value='Set / Pasang';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + Set (Pasang)
             </button>
-            <button type="button" onclick="document.getElementById('abbreviation').value='Box'; document.getElementById('name').value='Box / Kotak';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('abbreviation').value='Box'; document.getElementById('name').value='Box / Kotak';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + Box (Kotak)
             </button>
-            <button type="button" onclick="document.getElementById('abbreviation').value='Batang'; document.getElementById('name').value='Batang (Pipa / Tray)';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
+            <button type="button" x-on:click="document.getElementById('abbreviation').value='Batang'; document.getElementById('name').value='Batang (Pipa / Tray)';" class="text-xs font-mono font-bold bg-white text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shadow-2xs">
                 + Batang (Pipa)
             </button>
         </div>

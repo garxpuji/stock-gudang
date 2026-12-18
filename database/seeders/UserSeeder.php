@@ -5,12 +5,38 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class UserSeeder extends Seeder
 {
-    public function run(): void
+    public function run(#[\SensitiveParameter] ?string $initialPassword = null): void
     {
+        $superadmin = [
+            'email' => 'tegar@gayuhmedia.id',
+            'name' => 'Tegar Pratama (Principal NOC)',
+            'role' => 'superadmin',
+            'phone' => '081298765432',
+        ];
+
+        if (! app()->runningUnitTests()) {
+            if (User::exists()) {
+                return;
+            }
+
+            $password = $initialPassword ?? env('INITIAL_ADMIN_PASSWORD') ?? $this->command?->secret('Kata sandi awal Superadmin', false);
+            if (validator(['password' => $password], [
+                'password' => ['bail', 'required', 'string', Password::defaults()],
+            ])->fails()) {
+                throw new RuntimeException('Kata sandi awal harus memuat huruf dan angka, minimal 10 karakter dan maksimal 72 byte untuk bcrypt.');
+            }
+
+            User::create($superadmin + ['password' => Hash::make($password), 'is_active' => true]);
+
+            return;
+        }
+
+        // Akun berikut hanya untuk pengujian otomatis.
         $accounts = [
             [
                 'email' => 'admin@gayuhmedia.id',
@@ -18,12 +44,7 @@ class UserSeeder extends Seeder
                 'role' => 'admin_gudang',
                 'phone' => '081234567890',
             ],
-            [
-                'email' => 'tegar@gayuhmedia.id',
-                'name' => 'Tegar Pratama (Principal NOC)',
-                'role' => 'superadmin',
-                'phone' => '081298765432',
-            ],
+            $superadmin,
             [
                 'email' => 'gudang@gayuhmedia.id',
                 'name' => 'Aris Munandar',
@@ -32,29 +53,14 @@ class UserSeeder extends Seeder
             ],
         ];
 
-        $configuredPassword = env('INITIAL_ADMIN_PASSWORD');
-
         foreach ($accounts as $account) {
-            if (User::where('email', $account['email'])->exists()) {
-                continue;
-            }
-
-            if (is_string($configuredPassword) && $configuredPassword !== '') {
-                $plainPassword = $configuredPassword;
-            } elseif (app()->environment(['local', 'testing'])) {
-                $plainPassword = 'password';
-            } else {
-                $plainPassword = Str::password(16);
-                $this->command?->warn("Akun awal dibuat [{$account['email']}] password sementara: {$plainPassword} — segera ganti setelah login!");
-            }
-
             User::firstOrCreate(
                 ['email' => $account['email']],
                 [
                     'name' => $account['name'],
                     'role' => $account['role'],
                     'phone' => $account['phone'],
-                    'password' => Hash::make($plainPassword),
+                    'password' => Hash::make('password'),
                     'is_active' => true,
                 ]
             );

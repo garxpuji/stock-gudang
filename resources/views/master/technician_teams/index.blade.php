@@ -96,7 +96,7 @@
                     Ubah
                 </a>
                 @if($team->tools_count === 0 && $team->audits_count === 0 && ! $team->stock_requests_exists)
-                <form method="POST" action="{{ route('technician-teams.destroy', $team) }}" onsubmit="return confirm('Hapus tim {{ addslashes($team->name) }}?');">
+                <form method="POST" action="{{ route('technician-teams.destroy', $team) }}" data-confirm="Hapus tim {{ $team->name }}?" x-on:submit="if (!confirm($el.dataset.confirm)) $event.preventDefault()">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="inline-flex items-center justify-center px-3.5 py-2 min-h-[44px] rounded-lg text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 font-semibold text-xs transition-colors cursor-pointer">
@@ -190,7 +190,7 @@
                                     Ubah
                                 </a>
                                 @if($team->tools_count === 0 && $team->audits_count === 0 && ! $team->stock_requests_exists)
-                                <form method="POST" action="{{ route('technician-teams.destroy', $team) }}" onsubmit="return confirm('Hapus tim {{ addslashes($team->name) }}?');" class="inline">
+                                <form method="POST" action="{{ route('technician-teams.destroy', $team) }}" data-confirm="Hapus tim {{ $team->name }}?" x-on:submit="if (!confirm($el.dataset.confirm)) $event.preventDefault()" class="inline">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="inline-flex items-center px-3 py-2 min-h-[44px] text-xs font-semibold text-rose-800 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200 transition-colors cursor-pointer">

@@ -90,7 +90,7 @@
                                 </a>
 
                                 @if($sup->stock_ins_count === 0)
-                                <form method="POST" action="{{ route('suppliers.destroy', $sup) }}" onsubmit="return confirm('Hapus supplier {{ addslashes($sup->name) }}?');" class="inline">
+                                <form method="POST" action="{{ route('suppliers.destroy', $sup) }}" data-confirm="Hapus supplier {{ $sup->name }}?" x-on:submit="if (!confirm($el.dataset.confirm)) $event.preventDefault()" class="inline">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="inline-flex items-center px-2.5 py-1.5 min-h-[38px] text-xs font-semibold text-rose-700 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200 transition-colors cursor-pointer" title="Hapus Supplier">

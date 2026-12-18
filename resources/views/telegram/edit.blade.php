@@ -25,6 +25,10 @@
                 <p class="text-xs mt-1 text-slate-500">Gunakan angka negatif. Tambahkan bot ke grup internal dan izinkan bot mengirim pesan.</p>
             </div>
             <label class="flex gap-2 items-center py-1"><input type="hidden" name="enabled" value="0"><input class="size-4 accent-emerald-700" type="checkbox" name="enabled" value="1" @checked(old('enabled', $setting->enabled))> Aktifkan notifikasi grup</label>
+            <div>
+                <label for="current_password" class="font-semibold block mb-1.5">Kata sandi Superadmin Anda</label>
+                <input class="request-input" type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+            </div>
             <button class="request-primary">Simpan pengaturan</button>
         </form>
         <div class="md:col-span-2 request-card space-y-4">

@@ -80,6 +80,7 @@ class StockRequestTest extends TestCase
         config(['app.url' => 'https://gudang.example.com']);
         $this->actingAs($this->super)->put(route('telegram.update'), [
             'enabled' => '1', 'bot_token' => '123:token_test', 'chat_id' => '-100456',
+            'current_password' => 'password',
         ])->assertSessionHasNoErrors()->assertSessionHas('success');
     }
 
@@ -294,7 +295,7 @@ class StockRequestTest extends TestCase
         $this->enableBot();
         $this->assertNotSame('123:token_test', DB::table('telegram_settings')->value('bot_token'));
         $this->get(route('telegram.edit'))->assertOk()->assertDontSee('token_test');
-        $this->put(route('telegram.update'), ['chat_id' => '-100456', 'enabled' => '1'])->assertSessionHas('success');
+        $this->put(route('telegram.update'), ['chat_id' => '-100456', 'enabled' => '1', 'current_password' => 'password'])->assertSessionHas('success');
         $this->assertSame('123:token_test', TelegramSetting::current()->bot_token);
     }
 
@@ -364,7 +365,7 @@ class StockRequestTest extends TestCase
         Http::fake();
         $this->enableBot();
         $this->submit();
-        $this->actingAs($this->super)->put(route('telegram.update'), ['chat_id' => '-100999', 'enabled' => '1']);
+        $this->actingAs($this->super)->put(route('telegram.update'), ['chat_id' => '-100999', 'enabled' => '1', 'current_password' => 'password']);
         $log = TelegramNotificationLog::sole();
         (new SendTelegramNotification($log->id))->handle(new TelegramBot);
         $this->assertSame('skipped', $log->fresh()->status);

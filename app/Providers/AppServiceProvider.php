@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,15 +30,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Password::defaults(fn () => Password::min(10)->max(128)->letters()->numbers()->rules([
+            function (string $attribute, string $value, \Closure $fail): void {
+                if (config('hashing.driver') === 'bcrypt' && strlen($value) > 72) {
+                    $fail('Kata sandi maksimal 72 byte. Beberapa karakter memakai lebih dari satu byte.');
+                }
+            },
+        ]));
+
         RateLimiter::for('login', function (Request $request): array {
-            $email = Str::transliterate(Str::lower(trim((string) $request->input('email', ''))));
+            $input = $request->input('email');
+            $email = is_string($input) ? Str::transliterate(Str::lower(trim(Str::limit($input, 255, '')))) : '';
 
             return [
-                Limit::perMinute(5)->by($email.'|'.$request->ip()),
+                Limit::perMinute(5)->by(hash('sha256', $email.'|'.$request->ip())),
                 Limit::perMinute(20)->by('ip:'.$request->ip()),
             ];
         });
 
+        RateLimiter::for('admin-changes', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->user()->id));
         RateLimiter::for('exports', fn (Request $request): Limit => Limit::perMinute(10)->by((string) ($request->user()?->id ?: $request->ip())));
 
         View::composer('layouts.navigation-links', function (\Illuminate\View\View $view): void {
