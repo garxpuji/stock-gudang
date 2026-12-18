@@ -9,6 +9,7 @@ use App\Enums\RecipientType;
 use App\Models\Category;
 use App\Models\DamagedGood;
 use App\Models\Product;
+use App\Models\TechnicianTeam;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\CategorySeeder;
@@ -68,7 +69,7 @@ class SecurityHardeningTest extends TestCase
             'intent' => 'submit',
             'recipient_type' => RecipientType::TEKNISI->value,
             'picked_up_by' => 'Teknisi Uji',
-            'recipient_department_or_team' => 'Tim Fiber',
+            'technician_team_id' => TechnicianTeam::factory()->create(['leader_name' => 'Teknisi Uji', 'name' => 'Tim Fiber'])->id,
             'purpose' => 'Uji Batas Stok',
             'transaction_date' => now()->format('Y-m-d'),
             'items' => [

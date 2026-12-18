@@ -13,7 +13,7 @@
             <span>Kembali ke Daftar Tim</span>
         </a>
         <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Tambah Tim Teknisi</h1>
-        <p class="text-sm text-slate-600 mt-0.5">Daftarkan tim lapangan yang bertanggung jawab memegang perangkat kerja.</p>
+        <p class="text-sm text-slate-600 mt-0.5">Daftarkan tim lapangan untuk pengambilan barang dan penugasan peralatan.</p>
     </div>
 
     <form method="POST" action="{{ route('technician-teams.store') }}" x-data="{ submitting: false }" @submit="submitting = true" class="bg-white p-5 sm:p-6 rounded-xl border border-slate-200 space-y-5">
@@ -60,6 +60,7 @@
         <div>
             <label for="members" class="block text-xs font-bold text-slate-700 mb-1.5">Daftar Anggota Tim</label>
             <textarea id="members" name="members" rows="2" placeholder="Pisahkan nama anggota dengan koma" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700">{{ old('members') }}</textarea>
+            <p class="text-xs text-slate-600 mt-1">Pisahkan nama dengan koma, titik koma, atau baris baru. Koordinator dan anggota tim aktif dapat dipilih sebagai pengambil barang.</p>
             @error('members')<p class="text-xs text-rose-700 mt-1">{{ $message }}</p>@enderror
         </div>
 
@@ -69,6 +70,7 @@
         </div>
 
         <label class="inline-flex items-center gap-2.5 min-h-[44px] cursor-pointer">
+            <input type="hidden" name="is_active" value="0">
             <input type="checkbox" name="is_active" value="1" @checked(old('is_active', true)) class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700">
             <span class="text-sm font-medium text-slate-800">Tim aktif beroperasi</span>
         </label>

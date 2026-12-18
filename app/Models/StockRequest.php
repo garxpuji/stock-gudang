@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Validation\ValidationException;
 
 class StockRequest extends Model
 {
     protected $fillable = [
-        'recipient_type', 'picked_up_by', 'recipient_department_or_team', 'recipient_phone',
+        'recipient_type', 'technician_team_id', 'picked_up_by', 'recipient_department_or_team', 'recipient_phone',
         'reference_ticket_no', 'purpose', 'keterangan_pengeluaran',
     ];
 
@@ -24,6 +25,40 @@ class StockRequest extends Model
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
+    }
+
+    public function technicianTeam(): BelongsTo
+    {
+        return $this->belongsTo(TechnicianTeam::class);
+    }
+
+    /** Recheck membership under the same transaction as the workflow transition. */
+    public function verifyRecipient(): void
+    {
+        if ($this->recipient_type === RecipientType::KARYAWAN) {
+            $this->technician_team_id = null;
+
+            return;
+        }
+
+        if (! $this->technician_team_id && $this->status !== StockRequestStatus::DRAFT) {
+            throw ValidationException::withMessages([
+                'picked_up_by' => 'Permintaan lama belum terhubung ke tim. Minta staf membatalkan dan mengajukan ulang dengan pengambil dari tim aktif.',
+            ]);
+        }
+
+        $team = $this->technicianTeam()->active()->lockForUpdate()->first();
+        if (! $team || ! in_array($this->picked_up_by, $team->pickupNames(), true)) {
+            throw ValidationException::withMessages([
+                'picked_up_by' => 'Pengambil harus terdaftar sebagai koordinator atau anggota tim aktif. Minta admin memeriksa Master Tim Teknisi.',
+            ]);
+        }
+
+        // Save a snapshot on submission. Later changes to the master must not rewrite history.
+        if ($this->status === StockRequestStatus::DRAFT) {
+            $this->recipient_department_or_team = $team->name;
+            $this->recipient_phone = $team->phone;
+        }
     }
 
     public function creator(): BelongsTo

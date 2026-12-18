@@ -9,6 +9,7 @@ use App\Jobs\SendTelegramNotification;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockRequest;
+use App\Models\TechnicianTeam;
 use App\Models\TelegramNotificationLog;
 use App\Models\TelegramSetting;
 use App\Models\Unit;
@@ -34,6 +35,8 @@ class StockRequestTest extends TestCase
 
     private Product $product;
 
+    private TechnicianTeam $team;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -41,6 +44,9 @@ class StockRequestTest extends TestCase
         $this->staff = User::factory()->create(['role' => 'staff_gudang']);
         $this->admin = User::factory()->create(['role' => 'admin_gudang']);
         $this->super = User::factory()->create(['role' => 'superadmin']);
+        $this->team = TechnicianTeam::factory()->create([
+            'name' => 'PSB', 'leader_name' => 'Budi', 'members' => 'Putri, Johan', 'phone' => '081200000000',
+        ]);
         $this->product = Product::create([
             'name' => 'Kabel FO', 'sku' => 'FO-TEST', 'stock' => 10,
             'unit_id' => Unit::create(['name' => 'Meter', 'abbreviation' => 'm'])->id,
@@ -54,8 +60,7 @@ class StockRequestTest extends TestCase
             'intent' => 'submit',
             'recipient_type' => 'TEKNISI',
             'picked_up_by' => 'Budi',
-            'recipient_department_or_team' => 'PSB',
-            'recipient_phone' => '081200000000',
+            'technician_team_id' => $this->team->id,
             'purpose' => 'Pemasangan baru',
             'reference_ticket_no' => 'SPK-123',
             'items' => [['product_id' => $this->product->id, 'qty' => $qty, 'notes' => 'Hitam']],
@@ -76,6 +81,103 @@ class StockRequestTest extends TestCase
         $this->actingAs($this->super)->put(route('telegram.update'), [
             'enabled' => '1', 'bot_token' => '123:token_test', 'chat_id' => '-100456',
         ])->assertSessionHasNoErrors()->assertSessionHas('success');
+    }
+
+    public function test_picker_includes_only_active_teams_and_maps_duplicate_names_to_the_selected_team(): void
+    {
+        $other = TechnicianTeam::factory()->create([
+            'code' => 'TIM-2', 'name' => 'Tim Timur', 'leader_name' => 'Rina',
+            'members' => "  Rina, Budi; Sutrisno \r\n  Dwi  Putra , budi ", 'phone' => '085555',
+        ]);
+        TechnicianTeam::factory()->create(['leader_name' => 'Koordinator Nonaktif', 'is_active' => false]);
+        $this->assertSame(['Rina', 'Budi', 'Sutrisno', 'Dwi Putra'], $other->pickupNames());
+        $this->actingAs($this->staff)->get(route('stock-requests.create'))->assertOk()
+            ->assertSee('Budi · TIM-2')->assertSee('Dwi Putra')->assertSee('Rina · TIM-2')
+            ->assertDontSee('Koordinator Nonaktif')->assertSee('Cari nama, kode, atau tim teknisi');
+        $this->get(route('technician-teams.index'))->assertForbidden();
+        $this->post(route('stock-requests.store'), [
+            'intent' => 'draft', 'technician_team_id' => $other->id,
+            'recipient_department_or_team' => 'Tim lain', 'recipient_phone' => '1234',
+        ] + $this->payload())->assertSessionHas('success');
+        $order = StockRequest::sole();
+        $this->assertTrue($order->technicianTeam->is($other));
+        $this->assertSame('Tim Timur', $order->recipient_department_or_team);
+        $this->assertSame('085555', $order->recipient_phone);
+        $this->get(route('stock-requests.edit', $order))->assertOk()
+            ->assertSeeInOrder(['data-team-id="'.$other->id.'"', 'selected>', 'Budi · TIM-2'], false);
+        $this->actingAs($this->admin)->get(route('technician-teams.index'))->assertOk()
+            ->assertDontSee(route('technician-teams.destroy', $other).'"', false);
+        $this->delete(route('technician-teams.destroy', $other))->assertSessionHas('error');
+    }
+
+    public function test_missing_inactive_and_unregistered_technicians_are_rejected_even_with_manual_fields(): void
+    {
+        $this->actingAs($this->staff);
+        $this->post(route('stock-requests.store'), ['technician_team_id' => null, 'recipient_department_or_team' => 'PSB'] + $this->payload())
+            ->assertSessionHasErrors('technician_team_id');
+        $this->post(route('stock-requests.store'), ['picked_up_by' => 'Nama lain'] + $this->payload())
+            ->assertSessionHasErrors('picked_up_by');
+        $this->team->update(['is_active' => false]);
+        $this->post(route('stock-requests.store'), $this->payload())->assertSessionHasErrors('picked_up_by');
+        $this->get(route('stock-requests.create'))->assertOk()->assertSee('Belum ada tim teknisi aktif')->assertDontSee('Tambah tim teknisi');
+        $this->assertDatabaseCount('stock_requests', 0);
+        $this->post(route('stock-requests.store'), [
+            'recipient_type' => 'KARYAWAN', 'picked_up_by' => 'Nina',
+            'recipient_department_or_team' => 'NOC', 'recipient_phone' => '0812',
+        ] + $this->payload())->assertSessionHas('success');
+        $this->assertDatabaseHas('stock_requests', [
+            'technician_team_id' => null, 'recipient_department_or_team' => 'NOC',
+            'picked_up_by' => 'Nina', 'recipient_phone' => '0812',
+        ]);
+    }
+
+    public function test_legacy_unlinked_technician_request_can_be_cancelled_and_resubmitted(): void
+    {
+        $order = $this->submit();
+        $order->update(['technician_team_id' => null]);
+        $this->actingAs($this->admin)->post(route('stock-requests.approve', $order))->assertSessionHasErrors('picked_up_by');
+        $this->actingAs($this->staff)->post(route('stock-requests.cancel', $order), ['reason' => 'Pilih tim aktif'])
+            ->assertSessionHas('success');
+        $this->assertSame(Status::CANCELLED, $order->fresh()->status);
+        $this->assertSame(Status::PENDING, $this->submit()->status);
+    }
+
+    public function test_changing_draft_to_internal_employee_clears_team_and_phone(): void
+    {
+        $this->actingAs($this->staff)->post(route('stock-requests.store'), ['intent' => 'draft'] + $this->payload())
+            ->assertSessionHas('success');
+        $order = StockRequest::sole();
+        $this->assertSame($this->team->phone, $order->recipient_phone);
+
+        $this->put(route('stock-requests.update', $order), [
+            'recipient_type' => 'KARYAWAN', 'picked_up_by' => 'Nina', 'recipient_department_or_team' => 'NOC',
+        ] + $this->payload())->assertSessionHas('success');
+        $order->refresh();
+        $this->assertNull($order->technician_team_id);
+        $this->assertNull($order->recipient_phone);
+        $this->assertSame('NOC', $order->recipient_department_or_team);
+    }
+
+    public function test_staff_must_reselect_outdated_draft_and_invalid_team_cannot_approve_or_dispatch(): void
+    {
+        $this->actingAs($this->staff)->post(route('stock-requests.store'), [
+            'intent' => 'draft', 'picked_up_by' => 'Putri',
+        ] + $this->payload())->assertSessionHas('success');
+        $order = StockRequest::sole();
+        $this->team->update(['members' => 'Johan']);
+        $this->post(route('stock-requests.submit', $order))->assertSessionHasErrors('picked_up_by');
+        $this->assertSame(Status::DRAFT, $order->fresh()->status);
+        $this->put(route('stock-requests.update', $order), $this->payload())->assertSessionHas('success');
+        $this->team->update(['is_active' => false]);
+        $this->actingAs($this->admin)->post(route('stock-requests.approve', $order))->assertSessionHasErrors('picked_up_by');
+        $this->assertSame(10.0, $this->product->fresh()->available_stock);
+        $this->team->update(['is_active' => true]);
+        $this->post(route('stock-requests.approve', $order))->assertSessionHas('success');
+        $this->team->update(['leader_name' => 'Pengganti']);
+        $this->actingAs($this->staff)->post(route('stock-requests.dispatch', $order))->assertSessionHasErrors('picked_up_by');
+        $this->assertDatabaseCount('stock_out_transactions', 0);
+        $this->post(route('stock-requests.cancel', $order), ['reason' => 'Tim berubah'])->assertSessionHas('success');
+        $this->assertSame(10.0, $this->product->fresh()->available_stock);
     }
 
     public function test_draft_can_be_edited_only_by_owner_then_submitted_once(): void

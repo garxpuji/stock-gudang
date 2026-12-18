@@ -13,6 +13,7 @@ use App\Models\ProductSerial;
 use App\Models\ReturnTransaction;
 use App\Models\StockOutTransaction;
 use App\Models\StockRequest;
+use App\Models\TechnicianTeam;
 use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\InitialTransactionsSeeder;
@@ -58,6 +59,7 @@ class HttpControllersTest extends TestCase
         $response->assertSee('images/logo-gayuhnet.png');
         $response->assertSee('Dashboard Logistik & Inventaris');
         $response->assertSee('Total SKU');
+        $response->assertSee('Cari laporan')->assertSee(route('export.tools', ['type' => 'excel']));
     }
 
     public function test_products_index_and_show_render_successfully(): void
@@ -67,6 +69,7 @@ class HttpControllersTest extends TestCase
         $responseIndex = $this->actingAs($this->admin)->get(route('products.index'));
         $responseIndex->assertStatus(200);
         $responseIndex->assertSee('Katalog', false);
+        $responseIndex->assertSee('Cari format')->assertSee(route('export.products', ['type' => 'pdf']));
         $responseIndex->assertSee($product->sku);
 
         $responseShow = $this->actingAs($this->admin)->get(route('products.show', $product));
@@ -125,7 +128,7 @@ class HttpControllersTest extends TestCase
             'intent' => 'submit',
             'recipient_type' => RecipientType::TEKNISI->value,
             'picked_up_by' => 'Rahmat Teknisi',
-            'recipient_department_or_team' => 'Tim Fiber 1',
+            'technician_team_id' => TechnicianTeam::factory()->create(['leader_name' => 'Rahmat Teknisi', 'name' => 'Tim Fiber 1'])->id,
             'reference_ticket_no' => 'SPK-TEST-HTTP-01',
             'purpose' => 'Pasang Baru 100Mbps',
             'transaction_date' => now()->format('Y-m-d\TH:i'),
@@ -404,7 +407,7 @@ class HttpControllersTest extends TestCase
             'intent' => 'submit',
             'recipient_type' => RecipientType::TEKNISI->value,
             'picked_up_by' => '+cmd|calc',
-            'recipient_department_or_team' => 'Tim Fiber',
+            'technician_team_id' => TechnicianTeam::factory()->create(['leader_name' => '+cmd|calc', 'name' => 'Tim Fiber'])->id,
             'reference_ticket_no' => '@SUM(1,1)',
             'purpose' => '=SUM(1,2)',
             'transaction_date' => now()->format('Y-m-d\TH:i'),

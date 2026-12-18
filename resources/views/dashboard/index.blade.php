@@ -35,62 +35,7 @@
             </a>
 
             <!-- Export Laporan Dropdown -->
-            <div class="relative" x-data="{ exportOpen: false }" @keydown.escape.stop="exportOpen = false">
-                <button type="button" @click="exportOpen = !exportOpen" @click.outside="exportOpen = false" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] w-full sm:w-auto rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-sm transition-colors cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
-                    <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                    </svg>
-                    <span>Unduh Laporan</span>
-                </button>
-
-                <div x-show="exportOpen" x-cloak x-transition class="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-30 divide-y divide-slate-100">
-                    <div class="px-4 py-1.5 text-xs font-semibold text-slate-600">Pilih Laporan (Excel / PDF)</div>
-                    <div class="p-2 space-y-1 text-xs">
-                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
-                            <span class="font-semibold text-slate-800">Stok Tersedia</span>
-                            <div class="flex items-center gap-1.5">
-                                <a href="{{ route('export.products', ['type' => 'excel']) }}" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 hover:bg-emerald-100">Excel</a>
-                                <a href="{{ route('export.products', ['type' => 'pdf']) }}" target="_blank" class="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-semibold border border-slate-200 hover:bg-slate-200">PDF</a>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
-                            <span class="font-semibold text-slate-800">Barang Keluar</span>
-                            <div class="flex items-center gap-1.5">
-                                <a href="{{ route('export.stock-out', ['type' => 'excel']) }}" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 hover:bg-emerald-100">Excel</a>
-                                <a href="{{ route('export.stock-out', ['type' => 'pdf']) }}" target="_blank" class="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-semibold border border-slate-200 hover:bg-slate-200">PDF</a>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
-                            <span class="font-semibold text-slate-800">Barang Kembali</span>
-                            <div class="flex items-center gap-1.5">
-                                <a href="{{ route('export.returns', ['type' => 'excel']) }}" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 hover:bg-emerald-100">Excel</a>
-                                <a href="{{ route('export.returns', ['type' => 'pdf']) }}" target="_blank" class="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-semibold border border-slate-200 hover:bg-slate-200">PDF</a>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
-                            <span class="font-semibold text-slate-800">Barang Rusak</span>
-                            <div class="flex items-center gap-1.5">
-                                <a href="{{ route('export.damaged-goods', ['type' => 'excel']) }}" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 hover:bg-emerald-100">Excel</a>
-                                <a href="{{ route('export.damaged-goods', ['type' => 'pdf']) }}" target="_blank" class="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-semibold border border-slate-200 hover:bg-slate-200">PDF</a>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
-                            <span class="font-semibold text-slate-800">Inventaris Alat</span>
-                            <div class="flex items-center gap-1.5">
-                                <a href="{{ route('export.tools', ['type' => 'excel']) }}" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 hover:bg-emerald-100">Excel</a>
-                                <a href="{{ route('export.tools', ['type' => 'pdf']) }}" target="_blank" class="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-semibold border border-slate-200 hover:bg-slate-200">PDF</a>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50">
-                            <span class="font-semibold text-slate-800">Audit Peralatan</span>
-                            <div class="flex items-center gap-1.5">
-                                <a href="{{ route('export.tool-audits', ['type' => 'excel']) }}" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200 hover:bg-emerald-100">Excel</a>
-                                <a href="{{ route('export.tool-audits', ['type' => 'pdf']) }}" target="_blank" class="px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-semibold border border-slate-200 hover:bg-slate-200">PDF</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <x-report-menu label="Unduh Laporan" />
         </div>
     </div>
 

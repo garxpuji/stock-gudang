@@ -16,6 +16,7 @@ use App\Models\ReturnTransaction;
 use App\Models\StockOutTransaction;
 use App\Models\StockRequest;
 use App\Models\Supplier;
+use App\Models\TechnicianTeam;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\UserSeeder;
@@ -128,7 +129,7 @@ class EndToEndWorkflowTest extends TestCase
         $outboundPayload = [
             'recipient_type' => RecipientType::TEKNISI->value,
             'picked_up_by' => 'Rian Hidayat',
-            'recipient_department_or_team' => 'Tim Teknisi Lapangan FTTH',
+            'technician_team_id' => TechnicianTeam::factory()->create(['leader_name' => 'Rian Hidayat', 'name' => 'Tim Teknisi Lapangan FTTH'])->id,
             'reference_ticket_no' => 'TICK-PSB-2026-001',
             'purpose' => 'Pasang Baru Pelanggan FTTH Griya Indah Blok A-12',
             'transaction_date' => now()->format('Y-m-d'),

@@ -21,6 +21,7 @@ use App\Models\Product;
 use App\Models\ProductSerial;
 use App\Models\StockMutation;
 use App\Models\StockOutTransaction;
+use App\Models\TechnicianTeam;
 use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\InitialTransactionsSeeder;
@@ -103,6 +104,10 @@ class ActionsTest extends TestCase
             $serials[$item['product_id']] = $item['serial_ids'] ?? [];
             unset($data['items'][$i]['serial_ids']);
         }
+        $data['technician_team_id'] = TechnicianTeam::factory()->create([
+            'name' => $data['recipient_department_or_team'],
+            'leader_name' => $data['picked_up_by'],
+        ])->id;
         unset($data['transaction_date']);
         $draft = $workflow->saveDraft($staff, $data + ['intent' => 'submit']);
         $workflow->review($draft, $this->admin, true);

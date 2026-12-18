@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class TechnicianTeam extends Model
 {
@@ -31,6 +32,23 @@ class TechnicianTeam extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    /** @return list<string> Coordinator first, then distinct members in their original order. */
+    public function pickupNames(): array
+    {
+        $members = preg_split('/[,;\r\n]+/u', $this->members ?? '', flags: PREG_SPLIT_NO_EMPTY);
+
+        return collect([$this->leader_name, ...$members])
+            ->map(fn (string $name) => Str::squish($name))
+            ->filter(fn (string $name) => $name !== '')
+            ->uniqueStrict(fn (string $name) => Str::lower($name))
+            ->values()->all();
+    }
+
+    public function stockRequests(): HasMany
+    {
+        return $this->hasMany(StockRequest::class);
     }
 
     public function tools(): HasMany

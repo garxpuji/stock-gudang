@@ -220,6 +220,7 @@
         </a>
     </nav>
 
+    <x-select-search />
     @stack('scripts')
 </body>
 

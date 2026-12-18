@@ -61,6 +61,8 @@
         <div>
             <label for="members" class="block text-xs font-bold text-slate-700 mb-1.5">Daftar Anggota Tim</label>
             <textarea id="members" name="members" rows="2" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700">{{ old('members', $technicianTeam->members) }}</textarea>
+            <p class="text-xs text-slate-600 mt-1">Pisahkan nama dengan koma, titik koma, atau baris baru. Koordinator dan anggota tim aktif dapat dipilih sebagai pengambil barang.</p>
+            @error('members')<p class="text-xs text-rose-700 mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>
@@ -69,6 +71,7 @@
         </div>
 
         <label class="inline-flex items-center gap-2.5 min-h-[44px] cursor-pointer">
+            <input type="hidden" name="is_active" value="0">
             <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $technicianTeam->is_active)) class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-700">
             <span class="text-sm font-medium text-slate-800">Tim aktif beroperasi</span>
         </label>

@@ -37,6 +37,7 @@ class OutboundStockAction
                 || $approved->reviewed_by === $approved->created_by) {
                 throw new \DomainException('Hanya permintaan yang sudah disetujui dan belum diserahkan yang bisa diproses.');
             }
+            $approved->verifyRecipient();
             if (array_diff(array_keys($serialsByProduct), $approved->items->pluck('product_id')->all())) {
                 throw new InvalidSerialException('Nomor seri tidak sesuai dengan barang yang disetujui.');
             }

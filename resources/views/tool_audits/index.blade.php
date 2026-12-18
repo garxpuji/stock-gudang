@@ -12,23 +12,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <div class="relative" x-data="{ open: false }" @keydown.escape.stop="open = false">
-                <button type="button" @click="open = !open" @click.outside="open = false" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
-                    <span>Unduh Rekap</span>
-                    <svg class="w-4 h-4 text-slate-600" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                </button>
-
-                <div x-show="open" x-cloak x-transition class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 z-30 space-y-1">
-                    <a href="{{ route('export.tool-audits', array_merge(request()->query(), ['type' => 'excel'])) }}" class="flex items-center px-3 py-2.5 min-h-[44px] rounded-lg text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-900">
-                        Export Excel (.xlsx)
-                    </a>
-                    <a href="{{ route('export.tool-audits', array_merge(request()->query(), ['type' => 'pdf'])) }}" target="_blank" class="flex items-center px-3 py-2.5 min-h-[44px] rounded-lg text-xs font-semibold text-slate-800 hover:bg-slate-100">
-                        Export PDF (.pdf)
-                    </a>
-                </div>
-            </div>
+            <x-report-menu report="tool-audits" label="Unduh Rekap" />
 
             <a href="{{ route('tool-audits.create') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
                 <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">

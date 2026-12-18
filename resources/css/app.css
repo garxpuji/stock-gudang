@@ -1,6 +1,19 @@
 @import 'tailwindcss';
 
 @layer components {
+    select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+    #select-results [role="option"] {
+        @apply flex items-center gap-2 min-h-10 px-3 py-2 rounded-lg wrap-anywhere hover:bg-slate-100;
+    }
+    #select-results [aria-selected="true"] {
+        @apply text-emerald-800 font-semibold;
+    }
+    #select-results [aria-selected="true"]::after {
+        content: '✓';
+        @apply ml-auto font-bold text-emerald-700;
+    }
+    #select-results .is-active { @apply bg-emerald-50 text-emerald-950; }
+
     .request-primary, .request-secondary, .request-danger {
         @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 min-h-11 font-semibold text-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-600;
     }

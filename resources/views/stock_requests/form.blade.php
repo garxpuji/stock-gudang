@@ -5,6 +5,9 @@
 @section('content')
 @php
     $recipientType = old('recipient_type', $stockRequest->recipient_type?->value ?? 'TEKNISI');
+    $selectedTeamId = (int) old('technician_team_id', $stockRequest->technician_team_id);
+    $selectedPerson = old('picked_up_by', $stockRequest->picked_up_by);
+    $employee = $recipientType === 'KARYAWAN';
     $initialRows = array_values((array) old('items', $rows));
     $productDetails = $products->mapWithKeys(fn ($p) => [$p->id => [
         'unit' => $p->unit->abbreviation,
@@ -56,21 +59,57 @@
                     </div>
                 </div>
 
-                <!-- Nama Pemohon -->
-                <div>
-                    <label for="picked_up_by" class="block text-xs font-bold text-slate-700 mb-1">
-                        Nama Pemohon <span class="text-rose-600">*</span>
-                    </label>
-                    <input type="text" name="picked_up_by" id="picked_up_by" value="{{ old('picked_up_by', $stockRequest->picked_up_by) }}" placeholder="Nama teknisi atau staf" required class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
-                </div>
+                <fieldset x-show="recipientType === 'TEKNISI'" :disabled="recipientType !== 'TEKNISI'" class="sm:col-span-2 min-w-0 space-y-2">
+                    <label for="technician" class="block text-xs font-bold text-slate-700">Nama pengambil <span class="text-rose-600">*</span></label>
+                    <select id="technician" name="picked_up_by" required class="request-input"
+                            data-search-placeholder="Cari nama, kode, atau tim teknisi…"
+                            x-init="updateTeam($el)" @change="updateTeam($el)" @disabled($teams->isEmpty())>
+                        <option value="">Pilih pengambil dari tim aktif</option>
+                        @foreach($teams as $team)
+                            @foreach($team->pickupNames() as $name)
+                                <option value="{{ $name }}" data-team-id="{{ $team->id }}" data-team="{{ $team->name }}" data-phone="{{ $team->phone }}"
+                                    @selected(!$employee && $selectedTeamId === $team->id && $selectedPerson === $name)>
+                                    {{ $name }} · {{ $team->code }} — {{ $team->name }} ({{ $loop->first ? 'Koordinator' : 'Anggota' }})
+                                </option>
+                            @endforeach
+                        @endforeach
+                    </select>
+                    <input type="hidden" name="technician_team_id" :value="team.id">
+                    @if($teams->isEmpty())
+                        <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                            Belum ada tim teknisi aktif. Minta admin mendaftarkan pengambil di Master Tim Teknisi sebelum membuat permintaan.
+                            @if(auth()->user()->isAdminGudang())
+                                <a class="font-semibold underline" href="{{ route('technician-teams.create') }}">Tambah tim teknisi</a>
+                            @endif
+                        </p>
+                    @else
+                        <div x-show="team.id" x-cloak class="grid sm:grid-cols-2 gap-2 bg-emerald-50 rounded-xl px-4 py-3 text-sm text-emerald-950">
+                            <div><span class="text-xs text-emerald-800 block">Tim teknisi</span><strong x-text="team.name"></strong></div>
+                            <div><span class="text-xs text-emerald-800 block">Telepon tim</span><span x-text="team.phone || 'Belum diisi'"></span></div>
+                        </div>
+                        <p x-show="!team.id" class="text-xs text-slate-600">
+                            @if($stockRequest->exists && !$employee && $selectedPerson)
+                                Pengambil sebelumnya tidak tersedia. Pilih ulang dari tim aktif.
+                            @endif
+                            Nama belum ada? Minta admin memperbarui Master Tim Teknisi.
+                        </p>
+                    @endif
+                </fieldset>
 
-                <!-- Tim / Divisi -->
-                <div>
-                    <label for="recipient_department_or_team" class="block text-xs font-bold text-slate-700 mb-1">
-                        Tim / Divisi <span class="text-rose-600">*</span>
-                    </label>
-                    <input type="text" name="recipient_department_or_team" id="recipient_department_or_team" value="{{ old('recipient_department_or_team', $stockRequest->recipient_department_or_team) }}" placeholder="Misal: Tim Fiber 1 atau NOC" required class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
-                </div>
+                <fieldset x-cloak x-show="recipientType === 'KARYAWAN'" :disabled="recipientType !== 'KARYAWAN'" class="sm:col-span-2 grid sm:grid-cols-2 gap-4 min-w-0">
+                    <div>
+                        <label for="picked_up_by" class="block text-xs font-bold text-slate-700 mb-1">Nama karyawan <span class="text-rose-600">*</span></label>
+                        <input name="picked_up_by" id="picked_up_by" required value="{{ $employee ? $selectedPerson : '' }}" class="request-input" placeholder="Nama pengambil">
+                    </div>
+                    <div>
+                        <label for="recipient_department_or_team" class="block text-xs font-bold text-slate-700 mb-1">Divisi <span class="text-rose-600">*</span></label>
+                        <input name="recipient_department_or_team" id="recipient_department_or_team" required value="{{ $employee ? old('recipient_department_or_team', $stockRequest->recipient_department_or_team) : '' }}" class="request-input" placeholder="Misal NOC">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="recipient_phone" class="block text-xs font-bold text-slate-700 mb-1">Telepon karyawan (opsional)</label>
+                        <input type="tel" name="recipient_phone" id="recipient_phone" value="{{ $employee ? old('recipient_phone', $stockRequest->recipient_phone) : '' }}" class="request-input">
+                    </div>
+                </fieldset>
 
                 <!-- Tujuan Keperluan -->
                 <div class="sm:col-span-2">
@@ -86,23 +125,19 @@
             </div>
 
             <!-- KOLOM OPSIONAL (DILIPAT AGAR FORM TETAP RINGKAS) -->
-            <details class="pt-2 border-t border-slate-100 group" @if(old('reference_ticket_no', $stockRequest->reference_ticket_no) || old('recipient_phone', $stockRequest->recipient_phone) || old('keterangan_pengeluaran', $stockRequest->keterangan_pengeluaran)) open @endif>
+            <details class="pt-2 border-t border-slate-100 group" @if(old('reference_ticket_no', $stockRequest->reference_ticket_no) || old('keterangan_pengeluaran', $stockRequest->keterangan_pengeluaran)) open @endif>
                 <summary class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer py-2 select-none list-none flex items-center gap-1.5">
                     <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                     </svg>
-                    <span>Isi detail tambahan (No. SPK/Tiket, No. Telepon, Catatan)</span>
+                    <span>Isi detail tambahan (No. SPK/Tiket, Catatan)</span>
                 </summary>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3">
+                <div class="grid grid-cols-1 gap-4 pt-3">
                     <div>
                         <label for="reference_ticket_no" class="block text-xs font-semibold text-slate-700 mb-1">No. SPK / Tiket</label>
                         <input type="text" name="reference_ticket_no" id="reference_ticket_no" value="{{ old('reference_ticket_no', $stockRequest->reference_ticket_no) }}" placeholder="Nomor tiket / SPK" class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl font-mono min-h-[44px]">
                     </div>
                     <div>
-                        <label for="recipient_phone" class="block text-xs font-semibold text-slate-700 mb-1">No. Telepon / WA</label>
-                        <input type="text" name="recipient_phone" id="recipient_phone" value="{{ old('recipient_phone', $stockRequest->recipient_phone) }}" placeholder="Nomor kontak" class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl min-h-[44px]">
-                    </div>
-                    <div class="sm:col-span-2">
                         <label for="keterangan_pengeluaran" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan</label>
                         <input type="text" name="keterangan_pengeluaran" id="keterangan_pengeluaran" value="{{ old('keterangan_pengeluaran', $stockRequest->keterangan_pengeluaran) }}" placeholder="Catatan kelengkapan adaptor atau kondisi fisik" class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl min-h-[44px]">
                     </div>
@@ -126,7 +161,7 @@
                             <!-- Pilih Barang -->
                             <div class="sm:col-span-8">
                                 <label :for="'product-' + index" class="block text-xs font-semibold text-slate-700 mb-1">Pilih Barang <span class="text-rose-600">*</span></label>
-                                <select :id="'product-' + index" :name="'items[' + index + '][product_id]'" x-model="item.product_id" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
+                                <select data-search-placeholder="Cari nama barang atau SKU…" :id="'product-' + index" :name="'items[' + index + '][product_id]'" x-model="item.product_id" required class="w-full py-2.5 px-3 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
                                     <option value="">-- Pilih Barang --</option>
                                     @foreach($products as $p)
                                     <option value="{{ $p->id }}">
@@ -158,10 +193,10 @@
             </div>
         </div>
 
-        <div class="flex flex-wrap justify-end gap-3">
+        <fieldset :disabled="recipientType === 'TEKNISI' && !team.id" class="flex flex-wrap justify-end gap-3 disabled:opacity-50">
             <button type="submit" name="intent" value="draft" class="request-secondary">Simpan draft</button>
             <button type="submit" name="intent" value="submit" class="request-primary">Kirim ke admin</button>
-        </div>
+        </fieldset>
     </form>
 </div>
 
@@ -175,6 +210,11 @@
         });
         return {
             recipientType,
+            team: {},
+            updateTeam(select) {
+                const data = select.selectedOptions[0]?.dataset;
+                this.team = { id: data?.teamId ?? '', name: data?.team ?? '', phone: data?.phone ?? '' };
+            },
             products: @js($productDetails),
             items: rows.length ? rows.map(row) : [row()],
             addItem() { this.items.push(row()); },

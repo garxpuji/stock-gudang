@@ -162,13 +162,17 @@ flowchart LR
    - Tambah **Kategori** (ONT, Router, Kabel Dropcore, Pasif FO, dll) di `/categories`.
    - Tambah **Lokasi Rak** (RAK-A1, AREA-KABEL, LEMARI-TOOL, dll) di `/locations`.
    - Tambah **Supplier Vendor** (Fiberhome, ZTE, dll) di `/suppliers`.
+   - Admin mendaftarkan **Tim Teknisi** di `/technician-teams`. Isi koordinator dan nama anggota, lalu aktifkan tim. Pisahkan nama anggota dengan koma, titik koma, atau baris baru.
 2. **Katalog Produk & Material** (Menu *Produk*):
    - Daftarkan SKU barang, centang *Lacak Serial Number* jika berupa perangkat aktif (ONT, Router, AP).
 3. **Barang Masuk / Inbound** (Menu *Barang Masuk*):
    - Catat penerimaan barang dari vendor.
    - Input Serial Number secara fleksibel (dipisahkan koma atau baris baru). Sistem otomatis membuat entri `ProductSerial` berstatus `AVAILABLE`.
 4. **Permintaan Barang dan Barang Keluar**
-   - Staf mencatat pemohon, tim, tujuan, SPK bila ada, serta jumlah per barang. Simpan draft atau pilih **Kirim ke admin**. Hanya pembuat yang dapat mengubah dan mengirim draft.
+   - Untuk **Teknisi Lapangan**, staf wajib memilih koordinator atau anggota tim aktif di **Nama pengambil**. Ketik nama, kode tim, atau nama tim untuk mencari. Tim dan telepon terisi otomatis. Jika nama belum ada, minta admin memperbarui **Tim Teknisi**. Keanggotaan diperiksa kembali saat pengajuan, persetujuan, dan serah terima.
+   - Untuk **Karyawan Internal**, staf mengisi nama dan divisi secara manual.
+   - Buka dropdown lalu ketik untuk menyaring pilihan, termasuk barang berdasarkan nama atau SKU. Gunakan tombol panah dan Enter untuk memilih, atau Esc untuk menutup.
+   - Staf mencatat tujuan, SPK bila ada, serta jumlah per barang. Simpan draft atau pilih **Kirim ke admin**. Hanya pembuat yang dapat mengubah dan mengirim draft.
    - Admin membuka **Menunggu persetujuan**. Pilih **Setujui permintaan** untuk mencadangkan seluruh barang atau **Tolak permintaan** dan tuliskan alasannya. Superadmin dapat membantu kedua peran, tetapi tidak boleh menyetujui pengajuan sendiri.
    - Staf membuka **Siap diserahkan**, memilih nomor seri bila diperlukan, mencocokkan pemohon, lalu memilih **Konfirmasi serah terima** ketika barang diberikan. Saat itulah stok berkurang dan surat jalan tersedia di **Barang Keluar**.
    - Untuk mengganti barang atau jumlah setelah dikirim, batalkan permintaan dan buat pengajuan baru. Pembatalan sebelum serah terima melepaskan cadangan. Setelah serah terima, gunakan proses retur.

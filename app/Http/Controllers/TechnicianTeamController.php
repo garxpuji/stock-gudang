@@ -14,7 +14,8 @@ class TechnicianTeamController extends Controller
     public function index(Request $request): View
     {
         $query = TechnicianTeam::with(['latestAudit'])
-            ->withCount(['tools', 'audits']);
+            ->withCount(['tools', 'audits'])
+            ->withExists('stockRequests');
 
         if ($request->filled('search')) {
             $query->search((string) $request->input('search'));
@@ -67,6 +68,10 @@ class TechnicianTeamController extends Controller
 
     public function destroy(TechnicianTeam $technicianTeam): RedirectResponse
     {
+        if ($technicianTeam->stockRequests()->exists()) {
+            return back()->with('error', 'Tim ini tercatat pada permintaan barang. Nonaktifkan tim untuk menjaga riwayat.');
+        }
+
         if ($technicianTeam->tools()->exists()) {
             return back()->with('error', "Tim '{$technicianTeam->name}' masih memegang peralatan aktif. Kembalikan atau mutasikan alat terlebih dahulu.");
         }

@@ -8,7 +8,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-slate-200">
         <div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Master Tim Teknisi</h1>
-            <p class="text-sm text-slate-600 mt-0.5">Daftar tim lapangan penanggung jawab peralatan kerja seperti splicer, cleaver, dan hand tools.</p>
+            <p class="text-sm text-slate-600 mt-0.5">Kelola tim penanggung jawab peralatan. Koordinator dan anggota tim aktif bisa dipilih saat staf membuat permintaan barang.</p>
         </div>
 
         <a href="{{ route('technician-teams.create') }}" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-semibold text-sm transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
@@ -25,7 +25,7 @@
         <form method="GET" action="{{ route('technician-teams.index') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             <div class="sm:col-span-7 relative">
                 <label for="team-search" class="sr-only">Cari tim teknisi</label>
-                <input id="team-search" type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode tim, nama tim, koordinator, atau wilayah..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 min-h-[44px]">
+                <input id="team-search" type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode, nama tim, koordinator, anggota, atau wilayah..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 min-h-[44px]">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500" aria-hidden="true">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
@@ -95,7 +95,7 @@
                 <a href="{{ route('technician-teams.edit', $team) }}" class="inline-flex items-center justify-center px-3.5 py-2 min-h-[44px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
                     Ubah
                 </a>
-                @if($team->tools_count === 0 && $team->audits_count === 0)
+                @if($team->tools_count === 0 && $team->audits_count === 0 && ! $team->stock_requests_exists)
                 <form method="POST" action="{{ route('technician-teams.destroy', $team) }}" onsubmit="return confirm('Hapus tim {{ addslashes($team->name) }}?');">
                     @csrf
                     @method('DELETE')
@@ -112,7 +112,7 @@
                 {{ request()->hasAny(['search', 'status']) ? 'Tidak ada tim yang cocok dengan filter pencarian.' : 'Belum ada tim teknisi terdaftar.' }}
             </p>
             <p class="text-xs text-slate-600">
-                {{ request()->hasAny(['search', 'status']) ? 'Ubah kata kunci pencarian atau reset filter untuk melihat semua tim.' : 'Tambahkan tim lapangan terlebih dahulu agar peralatan kerja bisa ditugaskan dan diaudit per tim.' }}
+                {{ request()->hasAny(['search', 'status']) ? 'Ubah kata kunci pencarian atau reset filter untuk melihat semua tim.' : 'Tambahkan tim aktif beserta koordinator dan anggotanya agar staf bisa memilih pengambil barang.' }}
             </p>
             <div class="pt-1">
                 <a href="{{ route('technician-teams.create') }}" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm">
@@ -189,7 +189,7 @@
                                 <a href="{{ route('technician-teams.edit', $team) }}" class="inline-flex items-center px-3 py-2 min-h-[44px] text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
                                     Ubah
                                 </a>
-                                @if($team->tools_count === 0 && $team->audits_count === 0)
+                                @if($team->tools_count === 0 && $team->audits_count === 0 && ! $team->stock_requests_exists)
                                 <form method="POST" action="{{ route('technician-teams.destroy', $team) }}" onsubmit="return confirm('Hapus tim {{ addslashes($team->name) }}?');" class="inline">
                                     @csrf
                                     @method('DELETE')
@@ -208,7 +208,7 @@
                                 {{ request()->hasAny(['search', 'status']) ? 'Tidak ada tim yang cocok dengan filter.' : 'Belum ada tim teknisi terdaftar.' }}
                             </p>
                             <p class="text-xs text-slate-600 mt-1">
-                                {{ request()->hasAny(['search', 'status']) ? 'Coba reset filter pencarian.' : 'Klik tombol Tambah Tim Teknisi di atas untuk mendaftarkan tim lapangan.' }}
+                                {{ request()->hasAny(['search', 'status']) ? 'Coba reset filter pencarian.' : 'Pilih Tambah Tim Teknisi, isi koordinator dan daftar anggota, lalu aktifkan tim.' }}
                             </p>
                         </td>
                     </tr>

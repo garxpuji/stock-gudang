@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 abstract class Controller
@@ -17,7 +18,7 @@ abstract class Controller
      */
     protected function handleTransactionException(\Throwable $e, string $context, bool $withInput = true): RedirectResponse
     {
-        if ($e instanceof HttpExceptionInterface || $e instanceof ModelNotFoundException) {
+        if ($e instanceof HttpExceptionInterface || $e instanceof ModelNotFoundException || $e instanceof ValidationException) {
             throw $e;
         }
 

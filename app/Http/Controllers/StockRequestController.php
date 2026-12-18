@@ -8,6 +8,7 @@ use App\Enums\StockRequestStatus as Status;
 use App\Http\Requests\SaveStockRequest;
 use App\Models\Product;
 use App\Models\StockRequest;
+use App\Models\TechnicianTeam;
 use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +67,10 @@ class StockRequestController extends Controller
             $rows[] = ['product_id' => request()->integer('product'), 'qty' => 1];
         }
 
-        return view('stock_requests.form', compact('products', 'stockRequest', 'rows'));
+        $teams = TechnicianTeam::active()->orderBy('name')->orderBy('code')
+            ->get(['id', 'code', 'name', 'leader_name', 'members', 'phone']);
+
+        return view('stock_requests.form', compact('products', 'stockRequest', 'rows', 'teams'));
     }
 
     public function save(SaveStockRequest $request, ?StockRequest $stockRequest = null): RedirectResponse

@@ -30,7 +30,9 @@ class StockRequestWorkflow
                 $request->status = Status::DRAFT;
             }
 
-            $request->fill(Arr::except($data, ['items', 'intent']))->save();
+            $request->fill(Arr::except($data, ['items', 'intent']) + ['recipient_phone' => null]);
+            $request->verifyRecipient();
+            $request->save();
             $request->items()->delete();
             $request->items()->createMany($data['items']);
             $request->record($actor, $draft ? 'Draft diperbarui' : 'Draft dibuat');
@@ -48,6 +50,7 @@ class StockRequestWorkflow
         DB::transaction(function () use ($draft, $actor) {
             $request = StockRequest::lockForUpdate()->findOrFail($draft->id);
             abort_unless($request->canEdit($actor), 403);
+            $request->verifyRecipient();
             $this->sendToAdmin($request, $actor);
         }, 3);
     }
@@ -70,6 +73,7 @@ class StockRequestWorkflow
             $locked = StockRequest::lockForUpdate()->findOrFail($request->id);
             abort_unless($locked->canReview($actor), 403);
             if ($approve) {
+                $locked->verifyRecipient();
                 $this->checkStock($locked, reserve: true);
             } elseif (blank($reason)) {
                 throw new DomainException('Alasan penolakan wajib diisi.');
