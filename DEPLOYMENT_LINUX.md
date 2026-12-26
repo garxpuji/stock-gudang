@@ -341,6 +341,67 @@ tar -xzf "$restore_dir/storage-app.tar.gz" -C /var/www/stock-gudang-staging/shar
 
 Di staging, atur konfigurasi pemulihan dari salinan rahasia dan cocokkan kepemilikan `storage`. Periksa login, katalog, kartu stok, dan akses foto bukti dari aplikasi. Jalankan `php artisan stock:check-serials`. Tindak lanjuti SKU yang muncul dengan stok opname berdasarkan nomor seri aktif dan karantina yang ditemukan secara fisik. Jalankan kembali pemeriksaan setelah rekonsiliasi. Simpan hasil uji dan waktu pemulihan sebagai bukti sebelum go-live.
 
+#### Alternatif: backup terenkripsi ke Telegram
+
+Gunakan cara ini jika tidak ada penyimpanan lain di luar VM. Skrip mengenkripsi database dan foto bukti dengan AES-256, menguji hasilnya, lalu mengirimnya lewat bot dari menu **Integrasi Telegram**. Salinan terenkripsi 14 hari terakhir juga disimpan di `/var/backups/stock-gudang/daily`.
+
+Simpan password backup di luar VM. Tanpa password itu, file backup tidak bisa dibuka. Sesi login, `.env`, dan kunci Google Sheets tidak ikut dicadangkan.
+
+```bash
+sudo ln -sfn /var/www/stock-gudang/current/scripts/backup-stock-gudang-telegram.sh /usr/local/sbin/stock-gudang-backup-telegram
+```
+
+`/etc/systemd/system/stock-gudang-backup.service`:
+```ini
+[Unit]
+Description=Stock Gudang encrypted backup to Telegram
+Wants=network-online.target
+After=network-online.target mariadb.service
+OnFailure=stock-gudang-backup-failed.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/stock-gudang-backup-telegram
+TimeoutStartSec=1h
+Nice=10
+```
+
+`/etc/systemd/system/stock-gudang-backup-failed.service`:
+```ini
+[Unit]
+Description=Stock Gudang backup failure alert
+
+[Service]
+Type=oneshot
+User=www-data
+ExecStart=/usr/bin/php /var/www/stock-gudang/current/artisan telegram:send-backup --failed
+```
+
+`/etc/systemd/system/stock-gudang-backup.timer`:
+```ini
+[Unit]
+Description=Daily Stock Gudang backup
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Buat password, pilih chat tujuan, dan kirim backup pertama. Jadwal harian aktif otomatis setelah backup pertama terkirim:
+```bash
+sudo systemctl daemon-reload
+sudo stock-gudang-backup-telegram --setup
+```
+
+Untuk memulihkan, unduh file dari Telegram. Jika terbagi menjadi beberapa bagian, gabungkan dahulu dengan `cat <nama>.part* > <nama>`. Setelah itu lanjutkan dengan langkah uji pemulihan di atas, mulai dari `sha256sum`:
+```bash
+restore_dir=$(mktemp -d)
+gpg --decrypt <nama>.tar.gpg | tar -xf - -C "$restore_dir" --no-same-owner
+```
+
 ### 3. Systemd Service untuk Queue Worker
 
 Untuk [notifikasi Telegram](PANDUAN_INSTALASI.md#notifikasi-grup-telegram), gunakan `QUEUE_CONNECTION=database` dan pastikan worker berjalan. Gunakan alamat HTTPS yang dapat dibuka tim sebagai `APP_URL`. Setelah rilis, pastikan worker memuat kode terbaru sebelum menguji pengiriman dari menu **Integrasi Telegram**.

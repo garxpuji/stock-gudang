@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\StockRequestStatus;
 use App\Models\StockRequestLog;
 use App\Models\TelegramSetting;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -26,9 +27,34 @@ class TelegramBot
             ]]]];
         }
 
+        $this->call($setting, 'sendMessage', $payload, Http::timeout(10));
+    }
+
+    public function sendText(TelegramSetting $setting, string $chatId, string $text): void
+    {
+        $this->call($setting, 'sendMessage', ['chat_id' => $chatId, 'text' => $text], Http::timeout(10));
+    }
+
+    public function sendDocument(TelegramSetting $setting, string $chatId, string $path, string $caption): void
+    {
+        $file = @fopen($path, 'r') ?: throw new RuntimeException('File backup tidak bisa dibaca.');
+
+        $this->call(
+            $setting,
+            'sendDocument',
+            ['chat_id' => $chatId, 'caption' => $caption, 'disable_notification' => 'true'],
+            Http::timeout(300)->attach('document', $file, basename($path)),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function call(TelegramSetting $setting, string $method, array $payload, PendingRequest $request): void
+    {
         try {
-            $response = Http::connectTimeout(4)->timeout(10)->withoutRedirecting()
-                ->post("https://api.telegram.org/bot{$setting->bot_token}/sendMessage", $payload);
+            $response = $request->connectTimeout(4)->withoutRedirecting()
+                ->post("https://api.telegram.org/bot{$setting->bot_token}/{$method}", $payload);
         } catch (Throwable) {
             // Transport exceptions contain the token-bearing URL. Never forward them to failed_jobs.
             throw new RuntimeException('Koneksi ke Telegram gagal. Periksa jaringan dan token bot.');
