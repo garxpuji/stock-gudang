@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'google_sheets' => [
+        // Absolute path to the service account JSON key, kept outside the repository.
+        'credentials' => env('GOOGLE_SHEETS_CREDENTIALS'),
+    ],
+
 ];

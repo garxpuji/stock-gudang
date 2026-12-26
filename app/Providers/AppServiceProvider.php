@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
 use App\Models\DamagedGood;
+use App\Models\GoogleSheetSetting;
+use App\Models\Location;
+use App\Models\Product;
 use App\Models\ToolAuditItem;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -50,6 +55,13 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('admin-changes', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->user()->id));
         RateLimiter::for('exports', fn (Request $request): Limit => Limit::perMinute(10)->by((string) ($request->user()?->id ?: $request->ip())));
+
+        // Every column of the synced sheet comes from these models.
+        foreach ([Product::class, Category::class, Unit::class, Location::class] as $model) {
+            $model::created(fn () => GoogleSheetSetting::requestSync());
+            $model::updated(fn () => GoogleSheetSetting::requestSync());
+            $model::deleted(fn () => GoogleSheetSetting::requestSync());
+        }
 
         View::composer('layouts.navigation-links', function (\Illuminate\View\View $view): void {
             $view->with([

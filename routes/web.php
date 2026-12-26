@@ -6,6 +6,7 @@ use App\Http\Controllers\DamagedGoodController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentSettingController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\GoogleSheetSettingController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReturnController;
@@ -39,6 +40,9 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
             ->middlewareFor(['store', 'update', 'destroy'], 'throttle:admin-changes');
         Route::get('settings/documents', [DocumentSettingController::class, 'edit'])->name('document-settings.edit');
         Route::put('settings/documents', [DocumentSettingController::class, 'update'])->middleware('throttle:admin-changes')->name('document-settings.update');
+        Route::get('settings/google-sheets', [GoogleSheetSettingController::class, 'edit'])->name('google-sheets.edit');
+        Route::put('settings/google-sheets', [GoogleSheetSettingController::class, 'update'])->middleware('throttle:admin-changes')->name('google-sheets.update');
+        Route::post('settings/google-sheets/sync', [GoogleSheetSettingController::class, 'sync'])->middleware('throttle:5,1')->name('google-sheets.sync');
         Route::get('settings/telegram', [TelegramSettingController::class, 'edit'])->name('telegram.edit');
         Route::put('settings/telegram', [TelegramSettingController::class, 'update'])->middleware('throttle:admin-changes')->name('telegram.update');
         Route::post('settings/telegram/test', [TelegramSettingController::class, 'test'])->middleware('throttle:5,1')->name('telegram.test');
