@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
+/** Refreshes the product and technician tool tabs. */
 class SyncProductsToGoogleSheet implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
@@ -31,7 +32,7 @@ class SyncProductsToGoogleSheet implements ShouldBeUniqueUntilProcessing, Should
         }
 
         try {
-            $rows = $sheets->syncProducts($setting->spreadsheet_id);
+            $rows = $sheets->sync($setting->spreadsheet_id);
         } catch (GoogleSheetsException $e) {
             $this->record($setting->spreadsheet_id, ['status' => 'retrying', 'error' => $e->getMessage()]);
             if (! $e->retryable) {

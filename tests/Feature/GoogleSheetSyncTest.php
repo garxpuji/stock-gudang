@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ToolCondition;
 use App\Jobs\SyncProductsToGoogleSheet;
 use App\Models\Category;
 use App\Models\GoogleSheetSetting;
 use App\Models\Product;
+use App\Models\TechnicianTeam;
+use App\Models\Tool;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
@@ -87,11 +90,15 @@ class GoogleSheetSyncTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function writtenRequests(): array
+    private function writtenRequests(int $sheetId = 731001): array
     {
         $update = Http::recorded(fn (Request $request) => str_ends_with($request->url(), ':batchUpdate'))->sole()[0];
 
-        return collect($update['requests'])->mapWithKeys(fn (array $request) => $request)->all();
+        return collect($update['requests'])->filter(function (array $request) use ($sheetId): bool {
+            $target = current($request);
+
+            return $sheetId === ($target['properties']['sheetId'] ?? $target['range']['sheetId']);
+        })->mapWithKeys(fn (array $request) => $request)->all();
     }
 
     public function test_saving_a_link_sends_products_as_typed_values_to_a_new_tab(): void
@@ -116,6 +123,47 @@ class GoogleSheetSyncTest extends TestCase
         $this->assertSame([self::SHEET, 'synced', 1], [$setting->spreadsheet_id, $setting->status, $setting->synced_rows]);
         $this->get(route('google-sheets.edit'))->assertOk()->assertSee('Berhasil')
             ->assertSee('gudang@example.iam.gserviceaccount.com');
+    }
+
+    public function test_technician_tools_are_sent_to_their_own_tab_with_the_holding_team(): void
+    {
+        $team = TechnicianTeam::factory()->create(['name' => 'Tim PSB A']);
+        Tool::create([
+            'asset_code' => 'ALT-001', 'name' => 'Splicer 88S', 'category' => 'SPLICER', 'brand' => 'Fujikura', 'model' => '88S',
+            'serial_number' => '=1+1', 'status' => 'ASSIGNED', 'condition' => ToolCondition::GOOD, 'current_team_id' => $team->id,
+            'purchase_price' => 87654321, 'calibration_due_at' => '2027-03-15',
+        ]);
+        $this->enableSync();
+        $this->fakeGoogle([['sheetId' => 731001, 'title' => 'Stok Barang']]);
+
+        SyncProductsToGoogleSheet::dispatchSync();
+
+        $written = $this->writtenRequests(731002);
+        $this->assertSame('Peralatan Teknisi', $written['addSheet']['properties']['title']);
+        $row = array_column(array_column($written['updateCells']['rows'][1]['values'], 'userEnteredValue'), 'stringValue');
+        $this->assertSame(
+            ['ALT-001', 'Splicer 88S', 'Fusion Splicer', 'Fujikura 88S', '=1+1', 'Dipegang Tim', 'Baik / Layak Pakai', 'Tim PSB A', '15/03/2027', ''],
+            array_slice($row, 0, 10),
+        );
+        $this->assertStringNotContainsString('87654321', json_encode($written));
+    }
+
+    public function test_handing_over_a_tool_queues_a_sync(): void
+    {
+        $tool = Tool::create([
+            'asset_code' => 'ALT-001', 'name' => 'OPM', 'category' => 'MEASUREMENT',
+            'status' => 'IN_WAREHOUSE', 'condition' => ToolCondition::GOOD,
+        ]);
+        $team = TechnicianTeam::factory()->create();
+        $this->enableSync();
+        Queue::fake([SyncProductsToGoogleSheet::class]);
+
+        $this->actingAs(User::factory()->create(['role' => 'staff_gudang']))->post(route('tools.assign', $tool), [
+            'technician_team_id' => $team->id, 'condition_at_handover' => ToolCondition::GOOD->value,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame($team->id, $tool->fresh()->current_team_id);
+        Queue::assertPushed(SyncProductsToGoogleSheet::class, 1);
     }
 
     public function test_google_receives_a_signed_request_limited_to_spreadsheets(): void

@@ -4,7 +4,7 @@
 <div class="max-w-5xl mx-auto space-y-5 text-sm text-slate-800">
     <header>
         <h1 class="text-2xl font-bold tracking-tight">Integrasi Google Sheets</h1>
-        <p class="text-slate-600 mt-1">Data barang dan stok dikirim ke spreadsheet setiap kali berubah, biasanya dalam 1–2 menit.</p>
+        <p class="text-slate-600 mt-1">Data stok barang dan peralatan teknisi dikirim ke spreadsheet setiap kali berubah, biasanya dalam 1–2 menit.</p>
     </header>
     <div class="grid md:grid-cols-5 gap-5 items-start">
         <form class="request-card md:col-span-3 space-y-4" method="POST" action="{{ route('google-sheets.update') }}">
@@ -22,7 +22,7 @@
             <div>
                 <label for="spreadsheet" class="font-semibold block mb-1.5">Link Google Sheets</label>
                 <input class="request-input" type="text" id="spreadsheet" name="spreadsheet" value="{{ old('spreadsheet', $setting->url()) }}" placeholder="https://docs.google.com/spreadsheets/d/…" maxlength="500" required>
-                <p class="text-xs mt-1 text-slate-500">Data ditulis ke tab &ldquo;{{ \App\Services\GoogleSheets::TAB }}&rdquo;. Isi kolom A sampai L di tab itu selalu ditimpa. Tab lain tidak disentuh.</p>
+                <p class="text-xs mt-1 text-slate-500">Data ditulis ke tab &ldquo;{{ \App\Services\GoogleSheets::PRODUCT_TAB }}&rdquo; (kolom A–L) dan &ldquo;{{ \App\Services\GoogleSheets::TOOL_TAB }}&rdquo; (kolom A–K). Isi kolom itu selalu ditimpa. Tab lain tidak disentuh.</p>
             </div>
             <label class="flex gap-2 items-center py-1"><input type="hidden" name="enabled" value="0"><input class="size-4 accent-emerald-700" type="checkbox" name="enabled" value="1" @checked(old('enabled', $setting->enabled))> Aktifkan sinkron otomatis</label>
             <div>
@@ -43,7 +43,7 @@
                 <p>{{ $setting->synced_at->format('d/m/Y H:i:s') }} WIB · {{ $setting->synced_rows }} barang</p>
             @endif
             @if($setting->error)<p class="text-rose-700">{{ $setting->error }}</p>@endif
-            <p class="text-xs text-slate-600">Perubahan stok tetap dilakukan di aplikasi. Harga beli tidak dikirim. Jika status tetap dalam antrean, pastikan worker Laravel berjalan.</p>
+            <p class="text-xs text-slate-600">Perubahan data tetap dilakukan di aplikasi. Harga beli tidak dikirim. Jika status tetap dalam antrean, pastikan worker Laravel berjalan.</p>
             <form action="{{ route('google-sheets.sync') }}" method="POST">
                 @csrf
                 <button class="request-secondary w-full disabled:opacity-50" @disabled(!$setting->enabled)>Sinkronkan sekarang</button>

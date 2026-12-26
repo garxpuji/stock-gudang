@@ -4,25 +4,36 @@ namespace App\Services;
 
 use App\Exceptions\GoogleSheetsException;
 use App\Models\Product;
+use App\Models\Tool;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
 class GoogleSheets
 {
-    public const TAB = 'Stok Barang';
+    public const PRODUCT_TAB = 'Stok Barang';
 
-    /** Finds our tab again after someone renames it. */
-    private const SHEET_ID = 731001;
+    public const TOOL_TAB = 'Peralatan Teknisi';
+
+    /** Fixed ids find our tabs again after someone renames them. */
+    private const PRODUCT_SHEET_ID = 731001;
+
+    private const TOOL_SHEET_ID = 731002;
 
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
     private const API_URL = 'https://sheets.googleapis.com/v4/spreadsheets/';
 
-    private const HEADERS = [
+    private const PRODUCT_HEADERS = [
         'SKU', 'Nama Barang', 'Kategori', 'Lokasi', 'Satuan', 'Stok Fisik', 'Dicadangkan',
         'Bebas', 'Rusak', 'Stok Minimum', 'Status', 'Diperbarui',
+    ];
+
+    private const TOOL_HEADERS = [
+        'Kode Aset', 'Nama Alat', 'Kategori', 'Merek / Model', 'Nomor Seri', 'Status', 'Kondisi',
+        'Tim Pemegang', 'Kalibrasi Berikutnya', 'Audit Terakhir', 'Diperbarui',
     ];
 
     /** Email to share the spreadsheet with, or null when the key is not installed. */
@@ -32,21 +43,36 @@ class GoogleSheets
     }
 
     /**
-     * Replace the product rows in a single atomic request, so readers never see a half-written sheet.
+     * Replace both tabs in a single atomic request, so readers never see a half-written sheet.
      *
      * @return int number of products written
      */
-    public function syncProducts(string $spreadsheetId): int
+    public function sync(string $spreadsheetId): int
     {
         $client = $this->http()->withToken($this->accessToken());
         $url = self::API_URL.$spreadsheetId;
         $tabs = $this->send(fn () => $client->get($url, ['fields' => 'sheets.properties(sheetId,title,gridProperties)']))
             ->collect('sheets')->pluck('properties');
-        $tab = $tabs->firstWhere('sheetId', self::SHEET_ID) ?? $tabs->firstWhere('title', self::TAB);
 
-        $rows = $this->rows();
-        $sheetId = $tab['sheetId'] ?? self::SHEET_ID;
-        $columns = count(self::HEADERS);
+        $products = $this->productRows();
+        $this->send(fn () => $client->post($url.':batchUpdate', ['requests' => [
+            ...$this->tabRequests($tabs, self::PRODUCT_SHEET_ID, self::PRODUCT_TAB, $products),
+            ...$this->tabRequests($tabs, self::TOOL_SHEET_ID, self::TOOL_TAB, $this->toolRows()),
+        ]]));
+
+        return count($products) - 1;
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $tabs  tabs already in the spreadsheet
+     * @param  list<array{values: list<array<string, mixed>>}>  $rows  header row first
+     * @return list<array<string, mixed>>
+     */
+    private function tabRequests(Collection $tabs, int $sheetId, string $title, array $rows): array
+    {
+        $tab = $tabs->firstWhere('sheetId', $sheetId) ?? $tabs->firstWhere('title', $title);
+        $sheetId = $tab['sheetId'] ?? $sheetId;
+        $columns = count($rows[0]['values']);
         $grid = [
             // Google requires at least one row below the frozen header.
             'rowCount' => max(count($rows), $tab['gridProperties']['rowCount'] ?? 0, 2),
@@ -59,7 +85,7 @@ class GoogleSheets
             ],
         ]] : [[
             'addSheet' => ['properties' => [
-                'sheetId' => $sheetId, 'title' => self::TAB, 'gridProperties' => $grid + ['frozenRowCount' => 1],
+                'sheetId' => $sheetId, 'title' => $title, 'gridProperties' => $grid + ['frozenRowCount' => 1],
             ]],
         ], [
             'repeatCell' => [
@@ -75,17 +101,15 @@ class GoogleSheets
             'fields' => 'userEnteredValue',
         ]];
 
-        $this->send(fn () => $client->post($url.':batchUpdate', ['requests' => $requests]));
-
-        return count($rows) - 1;
+        return $requests;
     }
 
     /**
      * @return list<array{values: list<array<string, mixed>>}>
      */
-    private function rows(): array
+    private function productRows(): array
     {
-        $rows = [$this->row(self::HEADERS)];
+        $rows = [$this->row(self::PRODUCT_HEADERS)];
         foreach (Product::with(['category', 'unit', 'location'])->orderBy('name')->orderBy('id')->get() as $product) {
             $rows[] = $this->row([
                 $product->sku,
@@ -100,6 +124,31 @@ class GoogleSheets
                 (float) $product->min_stock,
                 $product->status_label,
                 $product->updated_at?->format('d/m/Y H:i'),
+            ]);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array{values: list<array<string, mixed>>}>
+     */
+    private function toolRows(): array
+    {
+        $rows = [$this->row(self::TOOL_HEADERS)];
+        foreach (Tool::with('currentTeam')->orderBy('asset_code')->get() as $tool) {
+            $rows[] = $this->row([
+                $tool->asset_code,
+                $tool->name,
+                $tool->category->label(),
+                trim($tool->brand.' '.$tool->model),
+                $tool->serial_number,
+                $tool->status->label(),
+                $tool->condition->label(),
+                $tool->currentTeam?->name,
+                $tool->calibration_due_at?->format('d/m/Y'),
+                $tool->last_audited_at?->format('d/m/Y H:i'),
+                $tool->updated_at?->format('d/m/Y H:i'),
             ]);
         }
 
