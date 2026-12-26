@@ -76,3 +76,39 @@
         }
     }
 }
+
+/* Collapsed desktop sidebar. Unlayered so it overrides the utility classes on the same elements. */
+#desktop-sidebar { transition: width 150ms ease-out; }
+
+[data-sidebar='collapsed'] #desktop-sidebar {
+    width: 5rem;
+
+    [data-sidebar-brand] { padding-inline: 0.5rem; }
+    [data-sidebar-brand] a { justify-content: center; }
+    [data-sidebar-user] { padding: 0.75rem 0.5rem; }
+    [data-sidebar-user] > div { flex-direction: column; }
+
+    [data-sidebar-nav] { scrollbar-width: thin; }
+    [data-sidebar-nav] > div { position: relative; }
+    [data-sidebar-nav] > div + div { border-top: 1px solid var(--color-slate-200); }
+    [data-sidebar-nav] a { position: relative; justify-content: center; padding-inline: 0; }
+
+    /* Hidden from view but still read by screen readers. */
+    [data-sidebar-brand] a > div,
+    [data-sidebar-user] .truncate,
+    [data-sidebar-nav] > div > div:first-child,
+    [data-sidebar-nav] a > svg + span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* Counts that need attention stay on the icon, the plain user total does not. */
+    [data-sidebar-nav] a > span + span { position: absolute; top: 0; right: 0; padding: 0 0.25rem; font-size: 0.6875rem; }
+    [data-sidebar-nav] a > span + span:not([title]) { display: none; }
+}

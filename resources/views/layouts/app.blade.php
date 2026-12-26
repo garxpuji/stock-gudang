@@ -7,6 +7,12 @@
     <title>@yield('title', 'Logistik Gudang') - Gayuh Media Informatika</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon-gayuhnet.png') }}">
 
+    <script nonce="{{ Vite::cspNonce() }}">
+        // Runs before the first paint so a collapsed sidebar never flashes open.
+        try {
+            if (localStorage.getItem('sidebar') === 'collapsed') document.documentElement.dataset.sidebar = 'collapsed';
+        } catch {}
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
@@ -35,7 +41,7 @@
     @stack('styles')
 </head>
 
-<body class="h-full text-slate-800 antialiased selection:bg-emerald-500 selection:text-white" x-data="{ sidebarOpen: false }" @keydown.window.escape="sidebarOpen = false">
+<body class="h-full text-slate-800 antialiased selection:bg-emerald-500 selection:text-white" x-data="appShell" @keydown.window.escape="sidebarOpen = false">
 
     <div class="min-h-screen flex flex-col lg:flex-row">
 
@@ -90,8 +96,8 @@
             </div>
         </div>
 
-        <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen overflow-y-auto no-print">
-            <div class="px-4 py-3.5 border-b border-slate-200">
+        <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen overflow-y-auto no-print">
+            <div data-sidebar-brand class="px-4 py-3.5 border-b border-slate-200">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
                     <img src="{{ asset('images/logo-gayuhnet.png') }}" alt="Logo Gayuhnet" width="51" height="44" class="h-11 w-auto shrink-0 object-contain">
                     <div class="min-w-0">
@@ -101,19 +107,25 @@
                 </a>
             </div>
 
-            <div class="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+            <div data-sidebar-nav class="flex-1 overflow-y-auto px-3 py-4 space-y-4">
                 @include('layouts.navigation-links')
             </div>
 
-            <div class="p-4 border-t border-slate-200 bg-slate-50">
+            <div data-sidebar-user class="p-4 border-t border-slate-200 bg-slate-50">
                 @include('layouts.user-footer')
             </div>
         </aside>
 
         <div class="flex-1 flex flex-col min-w-0 overflow-x-hidden">
 
-            <header class="hidden lg:flex items-center justify-between bg-white border-b border-slate-200 px-8 py-3 sticky top-0 z-20 no-print">
-                <form action="{{ route('products.index') }}" method="GET" class="w-full max-w-md relative">
+            <header class="hidden lg:flex items-center gap-3 bg-white border-b border-slate-200 px-8 py-3 sticky top-0 z-20 no-print">
+                <button type="button" @click="toggleSidebar()" aria-controls="desktop-sidebar" aria-expanded="true" :aria-expanded="(!sidebarCollapsed).toString()" aria-label="Menu samping" :title="sidebarCollapsed ? 'Lebarkan menu' : 'Ciutkan menu'" class="inline-flex items-center justify-center size-11 -ml-3 shrink-0 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 transition-colors">
+                    <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM9 4v16"></path>
+                    </svg>
+                </button>
+
+                <form action="{{ route('products.index') }}" method="GET" class="w-full max-w-md relative mr-auto">
                     <input type="text" name="search" value="{{ request('search') }}" aria-label="Cari SKU, Serial Number, atau Nama Barang" placeholder="Cari SKU, Serial Number, atau Nama Barang..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 transition-colors min-h-[44px]">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500" aria-hidden="true">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -122,7 +134,7 @@
                     </div>
                 </form>
 
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2.5 shrink-0">
                     <a href="{{ route('stock-in.create') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-semibold rounded-lg bg-white text-slate-700 hover:bg-slate-50 border border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 transition-colors">
                         <svg class="w-4 h-4 text-emerald-700" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
