@@ -144,7 +144,7 @@
         <div class="kop-text">
             <h1>PT Gayuh Media Informatika</h1>
             <p>Internet Service Provider & Optical Telecommunication Network</p>
-            <p>Jl. Jaringan Optik Utama No. 88, Gedung Cyber Network Lt. 2 &bull; Telp: (021) 5566-7788 &bull; Email: logistic@gayuhmedia.id</p>
+            <p>{{ $setting->contactLine() }}</p>
         </div>
     </div>
 
@@ -261,10 +261,10 @@
 
         <div class="sign-box">
             <div>Mengetahui,</div>
-            <div style="font-size: 8.5pt; color: #64748b;">Lead Field Operations / NOC</div>
+            <div style="font-size: 8.5pt; color: #64748b;">Penanggung Jawab</div>
             <div class="sign-space"></div>
-            <div class="sign-name">Tegar Pratama</div>
-            <div class="sign-role">Principal NOC & Ops</div>
+            <div class="sign-name">{{ $setting->stock_out_signer_name }}&nbsp;</div>
+            <div class="sign-role">{{ $setting->stock_out_signer_title }}</div>
         </div>
     </div>
 

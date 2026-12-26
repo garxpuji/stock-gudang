@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DocumentSetting;
 use App\Models\StockOutTransaction;
 use App\Support\SqlLike;
 use Illuminate\Http\Request;
@@ -63,6 +64,6 @@ class StockOutController extends Controller
     {
         $stockOut->load(['dispatchedBy', 'items.product.unit', 'items.product.category', 'items.serials']);
 
-        return view('stock_out.print', compact('stockOut'));
+        return view('stock_out.print', ['stockOut' => $stockOut, 'setting' => DocumentSetting::current()]);
     }
 }

@@ -122,6 +122,12 @@
         </svg>
         <span>Integrasi Telegram</span>
     </a>
+    <a href="{{ route('document-settings.edit') }}" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium {{ request()->routeIs('document-settings.*') ? 'bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200' : 'text-slate-700 hover:bg-slate-100' }}">
+        <svg class="size-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Zm0 0v5h5M9 13h6M9 17h4"/>
+        </svg>
+        <span>Kop & Penanda Tangan</span>
+    </a>
     <!-- Kelola Pengguna -->
     <a href="{{ route('users.index') }}" class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium transition-colors focus:outline-hidden focus:ring-2 focus:ring-emerald-500 {{ request()->routeIs('users.*') ? 'bg-emerald-50 text-emerald-900 font-semibold border border-emerald-200' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100' }}">
         <svg class="w-5 h-5 shrink-0 {{ request()->routeIs('users.*') ? 'text-emerald-600' : 'text-slate-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">

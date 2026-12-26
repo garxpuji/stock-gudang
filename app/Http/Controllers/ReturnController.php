@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\ProcessReturnAction;
 use App\Enums\QcStatus;
 use App\Http\Requests\StoreReturnRequest;
+use App\Models\DocumentSetting;
 use App\Models\Product;
 use App\Models\ReturnTransaction;
 use App\Models\StockOutTransaction;
@@ -127,6 +128,6 @@ class ReturnController extends Controller
     {
         $return->load(['receivedBy', 'originalStockOut', 'items.product.unit', 'items.damagedGoodRecord']);
 
-        return view('returns.print', compact('return'));
+        return view('returns.print', ['return' => $return, 'setting' => DocumentSetting::current()]);
     }
 }

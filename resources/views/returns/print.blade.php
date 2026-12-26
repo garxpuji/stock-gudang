@@ -148,7 +148,7 @@
         <div class="kop-text">
             <h1>PT Gayuh Media Informatika</h1>
             <p>Quality Control & Optical Warehouse Receiving Division</p>
-            <p>Jl. Jaringan Optik Utama No. 88, Gedung Cyber Network Lt. 2 &bull; Telp: (021) 5566-7788</p>
+            <p>{{ $setting->contactLine() }}</p>
         </div>
     </div>
 
@@ -262,10 +262,10 @@
 
         <div class="sign-box">
             <div>Mengetahui,</div>
-            <div style="font-size: 8.5pt; color: #64748b;">Supervisor Operasional</div>
+            <div style="font-size: 8.5pt; color: #64748b;">Penanggung Jawab</div>
             <div class="sign-space"></div>
-            <div class="sign-name">Budi Santoso</div>
-            <div class="sign-role">Head of Logistics & Ops</div>
+            <div class="sign-name">{{ $setting->return_signer_name }}&nbsp;</div>
+            <div class="sign-role">{{ $setting->return_signer_title }}</div>
         </div>
     </div>
 
