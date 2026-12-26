@@ -159,7 +159,9 @@ class ToolController extends Controller
         $statuses = ToolStatus::cases();
         $conditions = ToolCondition::cases();
 
-        return view('tools.edit', compact('tool', 'categories', 'statuses', 'conditions'));
+        $deletionBlocker = $this->deletionBlocker($tool);
+
+        return view('tools.edit', compact('tool', 'categories', 'statuses', 'conditions', 'deletionBlocker'));
     }
 
     public function update(UpdateToolRequest $request, Tool $tool): RedirectResponse
@@ -179,12 +181,9 @@ class ToolController extends Controller
 
     public function destroy(Tool $tool): RedirectResponse
     {
-        if ($tool->current_team_id !== null) {
-            return back()->with('error', 'Peralatan masih dipegang oleh tim. Kembalikan ke gudang terlebih dahulu.');
-        }
-
-        if ($tool->auditItems()->exists()) {
-            return back()->with('error', 'Peralatan sudah tercatat di riwayat audit. Ubah status menjadi Afkir alih-alih menghapusnya.');
+        $blocker = $this->deletionBlocker($tool);
+        if ($blocker !== null) {
+            return back()->with('error', $blocker);
         }
 
         $label = "[{$tool->asset_code}] {$tool->name}";
@@ -192,6 +191,16 @@ class ToolController extends Controller
 
         return redirect()->route('tools.index')
             ->with('success', "Peralatan {$label} berhasil dihapus.");
+    }
+
+    /** Reason the tool cannot be deleted, or null when it can. */
+    private function deletionBlocker(Tool $tool): ?string
+    {
+        return match (true) {
+            $tool->current_team_id !== null => 'Peralatan masih dipegang oleh tim. Kembalikan ke gudang terlebih dahulu.',
+            $tool->auditItems()->exists() => 'Peralatan sudah tercatat di riwayat audit. Ubah status menjadi Afkir alih-alih menghapusnya.',
+            default => null,
+        };
     }
 
     public function assign(AssignToolRequest $request, Tool $tool, AssignToolAction $action): RedirectResponse

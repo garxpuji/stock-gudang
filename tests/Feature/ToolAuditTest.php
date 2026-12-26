@@ -168,6 +168,39 @@ class ToolAuditTest extends TestCase
         $this->assertSame(ToolCondition::NEEDS_MAINTENANCE, $tool->condition);
     }
 
+    public function test_tool_can_only_be_deleted_from_the_edit_page_when_unheld_and_never_audited(): void
+    {
+        $team = TechnicianTeam::factory()->create();
+        $tool = Tool::create([
+            'asset_code' => 'ALT-HAPUS', 'name' => 'OPM Uji', 'category' => ToolCategory::MEASUREMENT,
+            'status' => ToolStatus::ASSIGNED, 'condition' => ToolCondition::GOOD, 'current_team_id' => $team->id,
+        ]);
+        $this->actingAs($this->admin);
+
+        $this->get(route('tools.edit', $tool))->assertOk()->assertDontSee('Hapus Alat')->assertSee('masih dipegang oleh tim');
+        $this->delete(route('tools.destroy', $tool))->assertSessionHas('error');
+        $this->assertModelExists($tool);
+
+        $tool->update(['status' => ToolStatus::IN_WAREHOUSE, 'current_team_id' => null]);
+        $audit = ToolAudit::create([
+            'audit_code' => 'AUD-UJI', 'technician_team_id' => $team->id, 'audited_by_user_id' => $this->admin->id,
+            'audit_type' => ToolAuditType::cases()[0], 'audited_at' => now(),
+        ]);
+        $auditItem = ToolAuditItem::create([
+            'tool_audit_id' => $audit->id, 'tool_id' => $tool->id, 'presence_status' => AuditPresenceStatus::cases()[0],
+        ]);
+        $this->get(route('tools.edit', $tool))->assertOk()->assertDontSee('Hapus Alat')->assertSee('riwayat audit');
+        $this->delete(route('tools.destroy', $tool))->assertSessionHas('error');
+        $this->assertModelExists($tool);
+
+        $auditItem->delete();
+        $this->get(route('tools.edit', $tool))->assertOk()->assertSee('Hapus Alat');
+        $this->actingAs($this->staff)->delete(route('tools.destroy', $tool))->assertForbidden();
+        $this->assertModelExists($tool);
+        $this->actingAs($this->admin)->delete(route('tools.destroy', $tool))->assertRedirect(route('tools.index'));
+        $this->assertModelMissing($tool);
+    }
+
     public function test_audit_requires_photo_for_damaged_or_maintenance_tools_and_syncs_status(): void
     {
         Storage::fake('local');

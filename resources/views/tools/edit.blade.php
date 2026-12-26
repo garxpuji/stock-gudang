@@ -96,6 +96,11 @@
         </div>
 
         <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-slate-200">
+            @if($deletionBlocker === null)
+            <button type="button" x-on:click="if(confirm('Hapus alat ini beserta riwayat serah terimanya? Tindakan ini tidak bisa dibatalkan.')) { document.getElementById('delete-tool-form').submit(); }" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-sm transition-colors cursor-pointer sm:mr-auto">
+                Hapus Alat
+            </button>
+            @endif
             <a href="{{ route('tools.show', $tool) }}" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold text-sm transition-colors">
                 Batal
             </a>
@@ -104,7 +109,17 @@
                 <span x-show="submitting" x-cloak>Menyimpan...</span>
             </button>
         </div>
+        @if($deletionBlocker !== null)
+        <p class="text-xs text-slate-600">Alat ini belum bisa dihapus. {{ $deletionBlocker }}</p>
+        @endif
     </form>
+
+    @if($deletionBlocker === null)
+    <form id="delete-tool-form" action="{{ route('tools.destroy', $tool) }}" method="POST" class="hidden">
+        @csrf
+        @method('DELETE')
+    </form>
+    @endif
 
 </div>
 @endsection
