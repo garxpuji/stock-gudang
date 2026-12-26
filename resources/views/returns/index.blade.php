@@ -27,8 +27,8 @@
 
     <!-- FILTER BAR -->
     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-        <form method="GET" action="{{ route('returns.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-            <div class="lg:col-span-2 relative">
+        <form method="GET" action="{{ route('returns.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7 gap-3">
+            <div class="sm:col-span-2 relative">
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari No. Retur / No. Tiket / Kategori..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-500">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -61,9 +61,12 @@
                 <input type="date" name="date_from" value="{{ request('date_from') }}" title="Tanggal Dari" class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500">
             </div>
 
+            <div>
+                <input type="date" name="date_to" value="{{ request('date_to') }}" title="Tanggal Sampai" class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500">
+            </div>
+
             <div class="flex items-center gap-2">
-                <input type="date" name="date_to" value="{{ request('date_to') }}" title="Tanggal Sampai" class="flex-1 py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500">
-                <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl min-h-[40px] cursor-pointer">
+                <button type="submit" class="flex-1 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl min-h-[40px] cursor-pointer">
                     Filter
                 </button>
                 @if(request()->anyFilled(['search', 'technician', 'qc_status', 'date_from', 'date_to']))

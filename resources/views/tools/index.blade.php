@@ -59,8 +59,8 @@
     </div>
 
     <div class="bg-white p-4 rounded-xl border border-slate-200">
-        <form method="GET" action="{{ route('tools.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
-            <div class="sm:col-span-2 lg:col-span-4 relative">
+        <form method="GET" action="{{ route('tools.index') }}" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-2 xl:col-span-4 relative">
                 <label for="tools-search" class="sr-only">Cari peralatan</label>
                 <input id="tools-search" type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode aset, nama alat, SN, merek, atau tim..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 min-h-[44px]">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500" aria-hidden="true">
@@ -70,7 +70,7 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-2">
+            <div class="xl:col-span-2">
                 <label for="tools-category" class="sr-only">Kategori</label>
                 <select id="tools-category" name="category" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 min-h-[44px]">
                     <option value="">Semua Kategori</option>
@@ -80,7 +80,7 @@
                 </select>
             </div>
 
-            <div class="lg:col-span-2">
+            <div class="xl:col-span-2">
                 <label for="tools-team" class="sr-only">Tim Pemegang</label>
                 <select id="tools-team" name="team_id" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 min-h-[44px]">
                     <option value="">Semua Lokasi / Tim</option>
@@ -91,7 +91,7 @@
                 </select>
             </div>
 
-            <div class="lg:col-span-2">
+            <div class="xl:col-span-2">
                 <label for="tools-status" class="sr-only">Status</label>
                 <select id="tools-status" name="status" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 min-h-[44px]">
                     <option value="">Semua Status</option>
@@ -101,7 +101,7 @@
                 </select>
             </div>
 
-            <div class="sm:col-span-2 lg:col-span-2 flex items-center gap-2">
+            <div class="sm:col-span-2 xl:col-span-2 flex items-center gap-2">
                 <button type="submit" class="flex-1 py-2 px-4 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm transition-colors cursor-pointer">
                     Terapkan
                 </button>
