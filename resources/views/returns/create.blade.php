@@ -38,7 +38,7 @@
                     <select name="returned_by" id="returned_by" required class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
                         <option value="">{{ empty($returners) ? 'Belum ada teknisi aktif' : '-- Pilih Teknisi --' }}</option>
                         @foreach ($returners as $name)
-                            <option value="{{ $name }}" @selected(old('returned_by') === $name)>{{ $name }}</option>
+                            <option value="{{ $name }}" @selected(old('returned_by', $selectedOutbound?->picked_up_by) === $name)>{{ $name }}</option>
                         @endforeach
                     </select>
                     @error('returned_by')
@@ -58,6 +58,30 @@
                     </select>
                 </div>
             </div>
+
+            @if ($recentOutbounds->isNotEmpty())
+                <fieldset class="space-y-2">
+                    <legend class="text-sm font-semibold text-slate-900">Retur bawaan teknisi</legend>
+                    <p class="text-xs text-slate-700">Cocokkan bukti keluar dan kode teknisi sebelum menerima barang baik atau rusak. Untuk perangkat lama pelanggan, gunakan menu Barang Tarikan.</p>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div class="min-w-0">
+                            <label for="original_stock_out_id" class="block text-xs font-semibold text-slate-700 mb-1">Bukti keluar</label>
+                            <select id="original_stock_out_id" name="original_stock_out_id" class="w-full min-h-[44px] cursor-pointer py-2 px-3 text-sm bg-slate-50 border border-slate-300 rounded-xl hover:border-slate-500 focus:ring-2 focus:ring-emerald-700">
+                                <option value="">Bukan retur bawaan</option>
+                                @foreach ($recentOutbounds as $outbound)
+                                    <option value="{{ $outbound->id }}" @selected(old('original_stock_out_id', $selectedOutbound?->id) == $outbound->id)>{{ $outbound->transaction_code }} · {{ $outbound->picked_up_by }}</option>
+                                @endforeach
+                            </select>
+                            @error('original_stock_out_id')<p class="text-xs text-rose-700 mt-1">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label for="technician_code" class="block text-xs font-semibold text-slate-700 mb-1">Kode teknisi pemegang</label>
+                            <input id="technician_code" name="technician_code" type="text" value="{{ old('technician_code') }}" maxlength="255" class="w-full min-h-[44px] py-2 px-3 font-mono text-sm bg-slate-50 border border-slate-300 rounded-xl hover:border-slate-500 focus:ring-2 focus:ring-emerald-700">
+                            @error('technician_code')<p class="text-xs text-rose-700 mt-1">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                </fieldset>
+            @endif
 
             <!-- DETAIL OPSIONAL (DILIPAT) -->
             <details class="pt-2 border-t border-slate-100 group">
@@ -85,7 +109,7 @@
                     </div>
                     <div>
                         <label for="transaction_date" class="block text-xs font-semibold text-slate-700 mb-1">Waktu Pengembalian</label>
-                        <input type="datetime-local" name="transaction_date" id="transaction_date" value="{{ old('transaction_date', now()->format('Y-m-d\TH:i')) }}" required class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl min-h-[44px]">
+                        <input type="datetime-local" name="transaction_date" id="transaction_date" step="1" value="{{ old('transaction_date', now()->format(now()->second ? 'Y-m-d\TH:i:s' : 'Y-m-d\TH:i')) }}" required class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl min-h-[44px]">
                     </div>
                     <div class="sm:col-span-2">
                         <label for="keterangan_pengembalian" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Pengembalian</label>

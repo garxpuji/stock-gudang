@@ -13,7 +13,7 @@
             if (localStorage.getItem('sidebar') === 'collapsed') document.documentElement.dataset.sidebar = 'collapsed';
         } catch {}
     </script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/css/field.css', 'resources/js/app.js'])
 
     <style>
         [x-cloak] {
@@ -43,6 +43,11 @@
 
 <body class="h-full text-slate-800 antialiased selection:bg-emerald-500 selection:text-white" x-data="appShell" @keydown.window.escape="sidebarOpen = false">
 
+    @php
+        $operator = auth()->user();
+        $warehouse = $operator->canAccessWarehouse();
+        $home = route($operator->homeRoute());
+    @endphp
     <div class="min-h-screen flex flex-col lg:flex-row">
 
         <header class="lg:hidden sticky top-0 z-40 flex items-center justify-between bg-white border-b border-slate-200 px-3 py-2 no-print gap-2">
@@ -53,6 +58,7 @@
                 <span class="text-xs font-bold">Menu</span>
             </button>
 
+            @if ($warehouse)
             <form action="{{ route('products.index') }}" method="GET" class="flex-1 min-w-0 relative">
                 <input type="text" name="search" value="{{ request('search') }}" aria-label="Cari SKU, Serial Number, atau Barang" placeholder="Cari SKU / SN / Barang..." class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 min-h-[44px]">
                 <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-500" aria-hidden="true">
@@ -65,6 +71,9 @@
             <a href="{{ auth()->user()->canHandleStockRequests() ? route('stock-requests.create') : route('stock-requests.index', ['status' => 'PENDING']) }}" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition-colors min-h-[44px] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700" title="Permintaan Barang">
                 <span>{{ auth()->user()->canHandleStockRequests() ? '+ Minta' : 'Tinjau' }}</span>
             </a>
+            @else
+                <span class="text-sm font-semibold text-slate-700">{{ $operator->role_label }}</span>
+            @endif
         </header>
 
         <div x-show="sidebarOpen" x-cloak class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu Navigasi">
@@ -72,7 +81,7 @@
 
             <div x-show="sidebarOpen" x-transition:enter="transition ease-out duration-200 transform" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in duration-150 transform" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full" class="relative flex-1 flex flex-col max-w-xs w-full bg-white border-r border-slate-200 h-full">
                 <div class="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-slate-200">
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
+                    <a href="{{ $home }}" class="flex items-center gap-2.5 min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
                         <img src="{{ asset('images/logo-gayuhnet.png') }}" alt="Logo Gayuhnet" width="46" height="40" class="h-10 w-auto shrink-0 object-contain">
                         <div class="min-w-0">
                             <span class="text-sm font-bold text-slate-900 leading-tight block">Gayuh Media Informatika</span>
@@ -87,7 +96,7 @@
                 </div>
 
                 <div class="flex-1 overflow-y-auto px-3 py-4 space-y-4">
-                    @include('layouts.navigation-links')
+                    @include($warehouse ? 'layouts.navigation-links' : 'layouts.field-links')
                 </div>
 
                 <div class="p-4 border-t border-slate-200 bg-slate-50">
@@ -98,7 +107,7 @@
 
         <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen overflow-y-auto no-print">
             <div data-sidebar-brand class="px-4 py-3.5 border-b border-slate-200">
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
+                <a href="{{ $home }}" class="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
                     <img src="{{ asset('images/logo-gayuhnet.png') }}" alt="Logo Gayuhnet" width="51" height="44" class="h-11 w-auto shrink-0 object-contain">
                     <div class="min-w-0">
                         <span class="text-sm font-bold text-slate-900 leading-tight block">Gayuh Media Informatika</span>
@@ -108,7 +117,7 @@
             </div>
 
             <div data-sidebar-nav class="flex-1 overflow-y-auto px-3 py-4 space-y-4">
-                @include('layouts.navigation-links')
+                @include($warehouse ? 'layouts.navigation-links' : 'layouts.field-links')
             </div>
 
             <div data-sidebar-user class="p-4 border-t border-slate-200 bg-slate-50">
@@ -125,6 +134,7 @@
                     </svg>
                 </button>
 
+                @if ($warehouse)
                 <form action="{{ route('products.index') }}" method="GET" class="w-full max-w-md relative mr-auto">
                     <input type="text" name="search" value="{{ request('search') }}" aria-label="Cari SKU, Serial Number, atau Nama Barang" placeholder="Cari SKU, Serial Number, atau Nama Barang..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 transition-colors min-h-[44px]">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500" aria-hidden="true">
@@ -149,6 +159,9 @@
                         <span>{{ auth()->user()->canHandleStockRequests() ? 'Buat permintaan' : 'Tinjau permintaan' }}</span>
                     </a>
                 </div>
+                @else
+                    <span class="text-sm font-semibold text-slate-700">Barang lapangan</span>
+                @endif
             </header>
 
             <div class="px-4 lg:px-8 pt-4 no-print">
@@ -205,6 +218,7 @@
         </div>
     </div>
 
+    @if ($warehouse)
     <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 no-print" aria-label="Navigasi Cepat Mobile">
         <a href="{{ route('dashboard') }}" class="flex flex-col items-center justify-center py-2 min-h-[52px] text-[11px] font-semibold {{ request()->routeIs('dashboard') ? 'text-emerald-700' : 'text-slate-600 hover:text-slate-900' }}">
             <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -231,6 +245,11 @@
             <span>Retur</span>
         </a>
     </nav>
+    @else
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex no-print" aria-label="Navigasi Cepat Mobile">
+            @include('layouts.field-links', ['mobile' => true])
+        </nav>
+    @endif
 
     <x-select-search />
     @stack('scripts')

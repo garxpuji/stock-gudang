@@ -8,6 +8,7 @@ use App\Exceptions\InvalidSerialException;
 use App\Models\Product;
 use App\Models\StockRequest;
 use App\Models\User;
+use App\Services\PersonalRequests;
 use App\Services\TransactionCodeGenerator;
 use DomainException;
 use Illuminate\Support\Arr;
@@ -31,7 +32,7 @@ class StockRequestWorkflow
             }
 
             $request->fill(Arr::except($data, ['items', 'intent']) + ['recipient_phone' => null]);
-            $request->verifyRecipient();
+            $request->verifyRecipient(array_column($data['items'], 'product_id'));
             $request->save();
             $request->items()->delete();
             $request->items()->createMany($data['items']);
@@ -73,7 +74,11 @@ class StockRequestWorkflow
             $locked = StockRequest::lockForUpdate()->findOrFail($request->id);
             abort_unless($locked->canReview($actor), 403);
             if ($approve) {
-                $locked->verifyRecipient();
+                if ($locked->technician_id) {
+                    app(PersonalRequests::class)->recheck($locked, $actor->id);
+                } else {
+                    $locked->verifyRecipient();
+                }
                 $this->checkStock($locked, reserve: true);
             } elseif (blank($reason)) {
                 throw new DomainException('Alasan penolakan wajib diisi.');

@@ -18,6 +18,8 @@
     </a>
 </div>
 
+@include('layouts.field-links')
+
 <div class="space-y-1 pt-3">
     <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-1.5">Transaksi Gudang</div>
 

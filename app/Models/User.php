@@ -7,11 +7,22 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public const ROLE_LABELS = [
+        'staff_gudang' => 'Staf Gudang',
+        'admin_gudang' => 'Admin Gudang',
+        'auditor' => 'Auditor',
+        'supervisor' => 'Supervisor',
+        'manajemen' => 'Manajemen',
+        'admin_integrasi' => 'Admin Integrasi',
+        'superadmin' => 'Superadmin',
+    ];
 
     protected $fillable = [
         'name',
@@ -75,6 +86,49 @@ class User extends Authenticatable
     public function isStaffGudang(): bool
     {
         return $this->role === 'staff_gudang';
+    }
+
+    public function canAccessWarehouse(): bool
+    {
+        return $this->isAdminGudang() || $this->isStaffGudang();
+    }
+
+    public function canViewFieldInventory(): bool
+    {
+        return $this->isAdminGudang() || in_array($this->role, ['auditor', 'supervisor', 'manajemen'], true);
+    }
+
+    public function canAccessFieldMaster(): bool
+    {
+        return $this->isAdminGudang() || $this->role === 'admin_integrasi';
+    }
+
+    public function hasFieldHistory(): bool
+    {
+        return DB::table('field_logs')->where('actor_id', $this->id)->exists()
+            || DB::table('field_technicians')->where('user_id', $this->id)->exists()
+            || DB::table('stock_requests')->where('requester_user_id', $this->id)->exists()
+            || DB::table('field_entries')->where('actor_id', $this->id)->exists()
+            || DB::table('field_reports')->where('reviewed_by', $this->id)->exists()
+            || DB::table('field_recoveries')->where('received_by', $this->id)->exists()
+            || DB::table('field_audit_events')->where('actor_id', $this->id)->exists()
+            || DB::table('field_audits')->where('checked_by', $this->id)->orWhere('proposed_by', $this->id)->exists()
+            || DB::table('field_periods')->where('closed_by', $this->id)->exists();
+    }
+
+    public function homeRoute(): string
+    {
+        return match (true) {
+            $this->canAccessWarehouse() => 'dashboard',
+            $this->canViewFieldInventory() => 'field.index',
+            $this->canAccessFieldMaster() => 'field-master.index',
+            default => abort(403),
+        };
+    }
+
+    public function getRoleLabelAttribute(): string
+    {
+        return self::ROLE_LABELS[$this->role] ?? 'Peran tidak dikenal';
     }
 
     public function canHandleStockRequests(): bool

@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\DamageCategory;
 use App\Enums\QcStatus;
 use App\Enums\RecipientType;
-use App\Models\TechnicianTeam;
+use App\Services\FieldReturns;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,17 +19,18 @@ class StoreReturnRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'returned_by' => ['required', 'string', 'max:255', Rule::in(TechnicianTeam::activeReturnerNames())],
+            'returned_by' => ['required', 'string', 'max:255', Rule::in(FieldReturns::names())],
             'returned_by_contact' => 'nullable|string|max:100',
             'recipient_type' => ['required', Rule::enum(RecipientType::class)],
-            'original_stock_out_id' => 'nullable|exists:stock_out_transactions,id',
+            'original_stock_out_id' => 'nullable|integer|exists:stock_out_transactions,id',
+            'technician_code' => 'nullable|string|max:255',
             'reference_ticket_no' => 'nullable|string|max:100',
             'return_category' => 'required|string|max:100',
             'keterangan_pengembalian' => 'nullable|string',
             'transaction_date' => 'required|date',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
-            'items.*.qty' => 'required|numeric|min:0.01',
+            'items.*.qty' => 'required|numeric|decimal:0,2|min:0.01|max:9999999999.99',
             'items.*.qc_status' => ['required', Rule::enum(QcStatus::class)],
             'items.*.serial_number' => 'nullable|string|max:255',
             'items.*.mac_address' => 'nullable|string|max:50',

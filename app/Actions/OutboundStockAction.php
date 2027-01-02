@@ -16,6 +16,8 @@ use App\Models\StockOutItemSerial;
 use App\Models\StockOutTransaction;
 use App\Models\StockRequest;
 use App\Models\User;
+use App\Services\FieldLedger;
+use App\Services\PersonalRequests;
 use App\Services\TransactionCodeGenerator;
 use Illuminate\Support\Facades\DB;
 
@@ -27,17 +29,21 @@ class OutboundStockAction
      * @throws InsufficientStockException
      * @throws InvalidSerialException
      */
-    public function execute(StockRequest $request, User $actor, array $serialsByProduct = []): StockOutTransaction
+    public function execute(StockRequest $request, User $actor, array $serialsByProduct = [], ?string $technicianCode = null): StockOutTransaction
     {
         abort_unless($actor->canHandleStockRequests(), 403);
 
-        return DB::transaction(function () use ($request, $actor, $serialsByProduct) {
+        return DB::transaction(function () use ($request, $actor, $serialsByProduct, $technicianCode) {
             $approved = StockRequest::lockForUpdate()->findOrFail($request->id);
             if ($approved->status !== StockRequestStatus::APPROVED || ! $approved->reviewed_by
                 || $approved->reviewed_by === $approved->created_by) {
                 throw new \DomainException('Hanya permintaan yang sudah disetujui dan belum diserahkan yang bisa diproses.');
             }
-            $approved->verifyRecipient();
+            if ($approved->technician_id) {
+                app(PersonalRequests::class)->recheck($approved, $approved->reviewed_by, $technicianCode);
+            } else {
+                $approved->verifyRecipient();
+            }
             if (array_diff(array_keys($serialsByProduct), $approved->items->pluck('product_id')->all())) {
                 throw new InvalidSerialException('Nomor seri tidak sesuai dengan barang yang disetujui.');
             }
@@ -162,6 +168,10 @@ class OutboundStockAction
                     'reference_ticket_no' => $data['reference_ticket_no'] ?? null,
                     'remarks' => "Pengeluaran Barang [{$code}] untuk {$data['picked_up_by']} - Keperluan: {$data['purpose']}".(! empty($data['reference_ticket_no']) ? " (Ref: {$data['reference_ticket_no']})" : ''),
                 ]);
+            }
+
+            if ($approved->technician_id) {
+                app(FieldLedger::class)->issue($approved->technician_id, $transaction);
             }
 
             $approved->status = StockRequestStatus::COMPLETED;

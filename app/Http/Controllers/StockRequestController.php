@@ -9,9 +9,11 @@ use App\Http\Requests\SaveStockRequest;
 use App\Models\Product;
 use App\Models\StockRequest;
 use App\Models\TechnicianTeam;
+use App\Services\PersonalRequests;
 use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
@@ -62,6 +64,7 @@ class StockRequestController extends Controller
     private function form(StockRequest $stockRequest): View
     {
         $products = Product::with('unit')->orderBy('name')->get();
+        $personalProducts = DB::table('field_group_products')->pluck('product_id')->flip();
         $rows = $stockRequest->exists ? $stockRequest->items->toArray() : [];
         if (! $stockRequest->exists && request()->integer('product')) {
             $rows[] = ['product_id' => request()->integer('product'), 'qty' => 1];
@@ -70,7 +73,7 @@ class StockRequestController extends Controller
         $teams = TechnicianTeam::active()->orderBy('name')->orderBy('code')
             ->get(['id', 'code', 'name', 'leader_name', 'members', 'phone']);
 
-        return view('stock_requests.form', compact('products', 'stockRequest', 'rows', 'teams'));
+        return view('stock_requests.form', compact('products', 'stockRequest', 'rows', 'teams', 'personalProducts'));
     }
 
     public function save(SaveStockRequest $request, ?StockRequest $stockRequest = null): RedirectResponse
@@ -92,7 +95,14 @@ class StockRequestController extends Controller
             $stockRequest->items->loadMissing('product.availableSerials');
         }
 
-        return view('stock_requests.show', compact('stockRequest'));
+        $quotas = [];
+        if ($stockRequest->technician_id && in_array($stockRequest->status, [Status::PENDING, Status::APPROVED], true)) {
+            $products = $stockRequest->items->pluck('product_id')->all();
+            $quotas = array_filter(app(PersonalRequests::class)->quota($stockRequest->technician_id),
+                fn ($quota) => array_intersect($products, $quota['product_ids']));
+        }
+
+        return view('stock_requests.show', compact('stockRequest', 'quotas'));
     }
 
     public function submit(Request $request, StockRequest $stockRequest): RedirectResponse
@@ -145,9 +155,12 @@ class StockRequestController extends Controller
             'serials.*.*' => 'integer|distinct|min:1',
             'items' => 'prohibited',
             'picked_up_by' => 'prohibited',
+            'technician_id' => 'prohibited',
+            'field_account_id' => 'prohibited',
+            'technician_code' => [Rule::requiredIf((bool) $stockRequest->technician_id), 'nullable', 'string', 'max:255'],
         ]);
         try {
-            $tx = $action->execute($stockRequest, $request->user(), $data['serials'] ?? []);
+            $tx = $action->execute($stockRequest, $request->user(), $data['serials'] ?? [], $data['technician_code'] ?? null);
 
             return to_route('stock-out.show', $tx)->with('success', "Serah terima {$tx->transaction_code} berhasil dicatat.");
         } catch (Throwable $e) {

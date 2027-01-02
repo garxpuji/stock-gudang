@@ -3,10 +3,12 @@
 use App\Enums\SerialStatus;
 use App\Models\Product;
 use App\Models\TelegramSetting;
+use App\Services\FieldReconciliation;
 use App\Services\TelegramBot;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -70,3 +72,9 @@ Artisan::command('telegram:send-backup {files?*} {--chat= : ID chat tujuan, bawa
 
     return $files === [] ? 1 : 0;
 })->purpose('Kirim file backup terenkripsi ke Telegram');
+
+Artisan::command('field:reconcile', function (FieldReconciliation $reconciliation): void {
+    $count = $reconciliation->matchJobs();
+    $pending = DB::table('field_jobs')->whereNull('report_id')->count();
+    $this->info("{$count} pekerjaan cocok. {$pending} pekerjaan masih menunggu laporan.");
+})->purpose('Cocokkan pekerjaan lapangan dengan laporan final')->dailyAt('01:15')->withoutOverlapping();

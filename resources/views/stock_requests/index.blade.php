@@ -50,7 +50,7 @@
                     <span class="font-semibold">{{ $row->picked_up_by }}</span> · {{ $row->recipient_department_or_team }}
                     <div class="text-xs text-slate-600 mt-1">{{ $row->purpose }} {{ $row->reference_ticket_no ? '· '.$row->reference_ticket_no : '' }}</div>
                 </div>
-                <div class="lg:col-span-2"><span class="lg:hidden text-slate-500">Oleh </span>{{ $row->creator->name }}</div>
+                <div class="lg:col-span-2"><span class="lg:hidden text-slate-500">Oleh </span>{{ $row->creator?->name ?? 'Teknisi pribadi' }}</div>
                 <div class="lg:col-span-3 flex items-center justify-between gap-2">
                     <div>
                         <span class="inline-block rounded-lg px-2.5 py-1 text-xs font-semibold {{ $row->status->badge() }}">{{ $row->status->label() }}</span>

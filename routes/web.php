@@ -31,6 +31,10 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Protected Warehouse Routes
 Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
+    require __DIR__.'/field-master.php';
+    require __DIR__.'/field-audits.php';
+    require __DIR__.'/field.php';
+
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard', [DashboardController::class, 'index']);
 

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StockRequestLog extends Model
 {
-    protected $fillable = ['user_id', 'status', 'note'];
+    protected $fillable = ['user_id', 'field_account_id', 'status', 'note'];
 
     protected function casts(): array
     {

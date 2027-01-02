@@ -9,7 +9,7 @@ class StockRequestItem extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['product_id', 'qty', 'notes'];
+    protected $fillable = ['product_id', 'unit_id', 'qty', 'notes'];
 
     protected function casts(): array
     {

@@ -48,40 +48,7 @@
                 <input type="text" name="phone" id="phone" value="{{ old('phone', $user->phone) }}" placeholder="Contoh: 081234567890" class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-mono">
             </div>
 
-            <!-- Role / Peran -->
-            <div class="sm:col-span-2">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                    Peran / Hak Akses (Role) <span class="text-rose-500">*</span>
-                </label>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <!-- Staff Gudang Card -->
-                    <label class="relative flex items-start p-4 rounded-xl border border-slate-200 hover:border-sky-500 cursor-pointer transition-colors has-checked:border-sky-600 has-checked:bg-sky-50/40">
-                        <input type="radio" name="role" value="staff_gudang" {{ old('role', $user->role) === 'staff_gudang' ? 'checked' : '' }} class="mt-1 text-sky-600 focus:ring-sky-500">
-                        <div class="ml-3">
-                            <span class="block text-sm font-bold text-slate-900">Staf Gudang</span>
-                            <span class="block text-xs text-slate-500 mt-0.5">Mencatat permintaan, menyerahkan barang yang disetujui, serta menangani barang masuk, retur, dan laporan kerusakan.</span>
-                        </div>
-                    </label>
-
-                    <!-- Admin Gudang Card -->
-                    <label class="relative flex items-start p-4 rounded-xl border border-slate-200 hover:border-emerald-500 cursor-pointer transition-colors has-checked:border-emerald-600 has-checked:bg-emerald-50/40">
-                        <input type="radio" name="role" value="admin_gudang" {{ old('role', $user->role) === 'admin_gudang' ? 'checked' : '' }} class="mt-1 text-emerald-600 focus:ring-emerald-500">
-                        <div class="ml-3">
-                            <span class="block text-sm font-bold text-slate-900">Admin Gudang</span>
-                            <span class="block text-xs text-slate-500 mt-0.5">Meninjau, menyetujui, atau menolak permintaan. Mengelola master data, stok opname, serta penanganan barang rusak.</span>
-                        </div>
-                    </label>
-
-                    <!-- Superadmin Card -->
-                    <label class="relative flex items-start p-4 rounded-xl border border-slate-200 hover:border-purple-500 cursor-pointer transition-colors has-checked:border-purple-600 has-checked:bg-purple-50/40">
-                        <input type="radio" name="role" value="superadmin" {{ old('role', $user->role) === 'superadmin' ? 'checked' : '' }} class="mt-1 text-purple-600 focus:ring-purple-500">
-                        <div class="ml-3">
-                            <span class="block text-sm font-bold text-slate-900">Superadmin</span>
-                            <span class="block text-xs text-slate-500 mt-0.5">Mengelola pengguna dan Telegram serta membantu staf dan admin. Persetujuan harus diberikan oleh pengguna lain.</span>
-                        </div>
-                    </label>
-                </div>
-            </div>
+            @include('users.role-options', ['selectedRole' => $user->role])
 
             <!-- Password Info Box -->
             <div class="sm:col-span-2 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
