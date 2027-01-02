@@ -80,11 +80,11 @@
 
             <!-- Role Filter -->
             <div>
-                <select name="role" class="w-full py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
-                    <option value="">Semua Peran / Role</option>
-                    <option value="superadmin" {{ request('role') == 'superadmin' ? 'selected' : '' }}>Superadmin</option>
-                    <option value="admin_gudang" {{ request('role') == 'admin_gudang' ? 'selected' : '' }}>Admin Gudang</option>
-                    <option value="staff_gudang" {{ request('role') == 'staff_gudang' ? 'selected' : '' }}>Staf Gudang</option>
+                <select name="role" aria-label="Filter peran" class="w-full min-h-11 py-2 px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-700">
+                    <option value="">Semua peran</option>
+                    @foreach (\App\Models\User::ROLE_LABELS as $role => $label)
+                        <option value="{{ $role }}" @selected(request('role') === $role)>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
 
@@ -151,22 +151,9 @@
 
                             <!-- Peran (Role) -->
                             <td class="py-4 px-4">
-                                @if($user->role === 'superadmin')
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-                                        Superadmin
-                                    </span>
-                                @elseif($user->role === 'admin_gudang')
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                        Admin Gudang
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-                                        Staf Gudang
-                                    </span>
-                                @endif
+                                <span class="inline-flex px-2.5 py-1 rounded-md text-xs font-semibold border {{ $user->role_badge }}">
+                                    {{ $user->role_label }}
+                                </span>
                             </td>
 
                             <!-- Status -->

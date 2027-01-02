@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+    'field' => [
+        'PSB' => ['instance' => env('FIELD_PSB_INSTANCE'), 'token' => env('FIELD_PSB_TOKEN')],
+        'MTC' => ['instance' => env('FIELD_MTC_INSTANCE'), 'token' => env('FIELD_MTC_TOKEN')],
+    ],
+
     'google_sheets' => [
         // Absolute path to the service account JSON key, kept outside the repository.
         'credentials' => env('GOOGLE_SHEETS_CREDENTIALS'),

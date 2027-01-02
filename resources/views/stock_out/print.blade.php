@@ -173,7 +173,7 @@
         <tr>
             <td class="meta-label">Nama Pengambil Fisik</td>
             <td class="meta-sep">:</td>
-            <td class="meta-val" style="font-weight: bold;">{{ $stockOut->picked_up_by }}</td>
+            <td class="meta-val" style="font-weight: bold;">{{ $stockOut->picked_up_by }} @if($stockOut->stockRequest?->technician_code) ({{ $stockOut->stockRequest->technician_code }}) @endif</td>
             <td class="meta-label">Pihak Penerima</td>
             <td class="meta-sep">:</td>
             <td class="meta-val">{{ $stockOut->recipient_type->label() }}</td>

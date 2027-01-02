@@ -10,6 +10,7 @@ use App\Exceptions\InvalidSerialException;
 use App\Models\DamagedGood;
 use App\Models\Product;
 use App\Models\StockMutation;
+use App\Services\FieldLedger;
 use App\Services\TransactionCodeGenerator;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +104,7 @@ class StockOpnameAction
                 }
 
                 if (! $serial->exists || $serial->status->value !== $status) {
+                    FieldLedger::assertNotTracked($serial);
                     $serial->fill(['status' => $status, 'notes' => $note])->save();
                 }
                 $seen[$serial->id] = true;

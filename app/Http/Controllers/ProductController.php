@@ -139,6 +139,12 @@ class ProductController extends Controller
                     throw new \DomainException('Pelacakan nomor seri hanya bisa diubah saat saldo kosong dan belum ada nomor seri terdaftar.');
                 }
 
+                if (((int) ($data['unit_id'] ?? $lockedProduct->unit_id) !== (int) $lockedProduct->unit_id
+                    || (bool) ($data['has_serial_number'] ?? $lockedProduct->has_serial_number) !== $lockedProduct->has_serial_number)
+                    && DB::table('field_group_products')->where('product_id', $lockedProduct->id)->exists()) {
+                    throw new \DomainException('Satuan dan pelacakan serial produk dalam kelompok limit tidak bisa diubah.');
+                }
+
                 $lockedProduct->update($data);
             }, 3);
         } catch (\Throwable $e) {

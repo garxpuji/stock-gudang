@@ -12,6 +12,7 @@
     $productDetails = $products->mapWithKeys(fn ($p) => [$p->id => [
         'unit' => $p->unit->abbreviation,
         'serial' => $p->has_serial_number,
+        'personal' => $personalProducts->has($p->id),
     ]]);
 @endphp
 <div class="max-w-3xl mx-auto space-y-5" x-data="requestForm(@js($recipientType), @js($initialRows))">
@@ -169,6 +170,7 @@
                                     </option>
                                     @endforeach
                                 </select>
+                                <p x-show="recipientType === 'TEKNISI' && products[item.product_id]?.personal" x-cloak role="alert" class="mt-2 text-sm text-rose-800">Barang ini memiliki batas pribadi. Minta teknisi mengajukannya dari Form PSB atau Central Ticketing.</p>
                             </div>
 
                             <!-- Jumlah -->
@@ -193,7 +195,7 @@
             </div>
         </div>
 
-        <fieldset :disabled="recipientType === 'TEKNISI' && !team.id" class="flex flex-wrap justify-end gap-3 disabled:opacity-50">
+        <fieldset :disabled="recipientType === 'TEKNISI' && (!team.id || items.some(item => products[item.product_id]?.personal))" class="flex flex-wrap justify-end gap-3 disabled:opacity-50">
             <button type="submit" name="intent" value="draft" class="request-secondary">Simpan draft</button>
             <button type="submit" name="intent" value="submit" class="request-primary">Kirim ke admin</button>
         </fieldset>

@@ -1,0 +1,67 @@
+@reference 'tailwindcss';
+
+@layer components {
+    .field-module {
+        @apply grid min-w-0 gap-5 text-sm text-slate-800;
+        grid-template-columns: minmax(0, 1fr);
+        overflow-wrap: anywhere;
+        container-type: inline-size;
+    }
+    .field-module h1 { @apply text-2xl font-bold tracking-tight text-slate-950; }
+    .field-module h2 { @apply mb-3 text-lg font-bold text-slate-900; }
+    .field-module h3 { @apply font-semibold; }
+    .field-module p { @apply text-slate-600 leading-relaxed; }
+    .field-secondary:focus-visible, .field-module :is(button, a, input, textarea, select, summary):focus-visible { @apply outline-2 outline-offset-2 outline-emerald-800; }
+    .field-panel { @apply min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6; }
+    .field-grid { @apply grid items-end gap-4; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+    .field-grid > *, .field-actions > *, .field-module form { min-width: 0; max-width: 100%; }
+    .field-actions { @apply flex flex-wrap items-center gap-3; }
+    .field-module label, .field-module legend { @apply block font-semibold text-slate-800; }
+    .field-module :is(input:not([type=checkbox],[type=radio]), select, textarea) { @apply mt-1 block min-h-11 w-full rounded-lg border border-slate-500 bg-white px-3 py-2 text-base font-normal text-slate-900 sm:text-sm; }
+    .field-module :is(input,textarea)::placeholder { @apply text-slate-600; }
+    .field-module :is(input[type=checkbox],input[type=radio]) { @apply size-5 accent-emerald-700; }
+    .field-module label:has(input[type=checkbox],input[type=radio]), .field-module summary { @apply min-h-11 py-3; }
+    .field-module summary { @apply font-semibold text-emerald-800 hover:underline; }
+    .field-primary, .field-secondary { @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold hover:underline active:shadow-inner; }
+    .field-primary { @apply bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-950; }
+    .field-secondary { @apply border border-slate-400 bg-white text-slate-800 hover:bg-slate-100 active:bg-slate-200; }
+    .field-module :disabled { @apply cursor-not-allowed border-dashed bg-slate-100 text-slate-600 no-underline; }
+    .field-module a:not(.field-primary,.field-secondary,.field-tabs a) { @apply inline-flex min-h-11 items-center text-emerald-800 underline underline-offset-4 hover:decoration-2 active:text-emerald-950; }
+    .field-tabs { @apply flex flex-wrap gap-x-6 border-b border-slate-300; }
+    .field-module .field-tabs a { @apply inline-flex min-h-11 items-center border-b-2 border-transparent font-semibold text-slate-600 hover:border-slate-400 hover:text-slate-950; }
+    .field-module .field-tabs [aria-current] { @apply border-emerald-700 font-bold text-emerald-800; }
+    .technician-grid { grid-template-columns: minmax(0, 1fr); }
+    .field-module #employee-note { @apply text-sm; }
+    @container (min-width: 600px) {
+        .technician-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .technician-grid > :last-child { grid-column: 1 / -1; }
+    }
+    @container (min-width: 1000px) {
+        .technician-grid { grid-template-columns: 1fr 1.6fr 1.2fr 1.6fr; }
+    }
+    @container (max-width: 599px) {
+        .field-tabs { @apply gap-x-4 text-sm; }
+        .field-actions .field-primary { width: 100%; }
+    }
+    .field-table { @apply w-full text-left text-sm tabular-nums; }
+    .field-table th { @apply bg-slate-100 px-3 py-3 font-semibold text-slate-700; }
+    .field-table td { @apply border-b border-slate-200 px-3 py-3 align-top; }
+    .field-table tr:last-child td { @apply border-0; }
+    .field-table tbody tr:hover { @apply bg-slate-50; }
+    .field-module code { font-family: 'JetBrains Mono', monospace; }
+    .field-module .field-empty { @apply rounded-lg bg-slate-50 p-4 text-slate-700; }
+    @container (max-width: 760px) {
+        .field-table, .field-table tbody, .field-table tr { display: block; width: 100%; }
+        .field-table thead { @apply sr-only; }
+        .field-table tr { @apply border-b border-slate-300 py-3 last:border-0; }
+        .field-table td { @apply block border-none px-0 py-1; }
+        .field-table td[data-label] { display: grid; grid-template-columns: minmax(0, 1fr); }
+        .field-table td[data-label]::before { content: attr(data-label); @apply text-xs font-semibold text-slate-600; }
+    }
+}
+
+.field-loading:empty { display: none; }
+.field-module .field-loading:not(:empty) {
+    position: fixed; inset: auto 1rem 5rem auto; z-index: 45;
+    padding: .75rem 1rem; border-radius: .5rem; background: #0f172a; color: white;
+}

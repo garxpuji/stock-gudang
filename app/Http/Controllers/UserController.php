@@ -39,6 +39,27 @@ class UserController extends Controller
         }
     }
 
+    private function recordAccessChange(User $user, ?string $oldRole = null, ?bool $oldActive = null): void
+    {
+        $newRole = $user->exists ? $user->role : null;
+        $newActive = $user->exists && $user->is_active;
+        if ($oldRole === $newRole && $oldActive === $newActive) {
+            return;
+        }
+
+        DB::table('field_logs')->insert([
+            'actor_id' => Auth::id(),
+            'action' => $oldRole !== $newRole ? 'ROLE_CHANGED' : 'ACCOUNT_STATUS_CHANGED',
+            'details' => json_encode([
+                'target_user_id' => $user->id,
+                'old_role' => $oldRole,
+                'new_role' => $newRole,
+                'old_active' => $oldActive,
+                'new_active' => $newActive,
+            ], JSON_THROW_ON_ERROR),
+        ]);
+    }
+
     public function index(Request $request): View
     {
         $this->authorizeAdminAccess();
@@ -94,7 +115,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:25'],
-            'role' => ['required', 'string', Rule::in(['superadmin', 'admin_gudang', 'staff_gudang'])],
+            'role' => ['required', 'string', Rule::in(array_keys(User::ROLE_LABELS))],
             'password' => ['bail', 'required', 'string', Password::defaults(), 'confirmed'],
             'is_active' => ['nullable', 'boolean'],
             'current_password' => ['required', 'string', 'current_password'],
@@ -103,14 +124,19 @@ class UserController extends Controller
             'current_password.current_password' => 'Kata sandi Superadmin yang Anda masukkan tidak sesuai.',
         ]);
 
-        $newUser = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'role' => $validated['role'],
-            'password' => Hash::make($validated['password']),
-            'is_active' => $request->boolean('is_active', true),
-        ]);
+        $newUser = DB::transaction(function () use ($validated, $request): User {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'] ?? null,
+                'role' => $validated['role'],
+                'password' => Hash::make($validated['password']),
+                'is_active' => $request->boolean('is_active', true),
+            ]);
+            $this->recordAccessChange($user);
+
+            return $user;
+        });
         Cache::forget('nav.total_users_count');
 
         Log::info('security.user_created', [
@@ -144,7 +170,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:25'],
-            'role' => ['required', 'string', Rule::in(['superadmin', 'admin_gudang', 'staff_gudang'])],
+            'role' => ['required', 'string', Rule::in(array_keys(User::ROLE_LABELS))],
             'password' => ['bail', 'nullable', 'string', Password::defaults(), 'confirmed'],
             'is_active' => ['nullable', 'boolean'],
             'current_password' => [Rule::requiredIf($isSensitiveChange), 'nullable', 'string', 'current_password'],
@@ -171,15 +197,22 @@ class UserController extends Controller
             $data['password'] = Hash::make($validated['password']);
         }
 
-        $user->update($data);
-
-        if ($isSensitiveChange) {
-            $this->revokeUserSessions($user);
-            if (Auth::id() === $user->id) {
-                // Keep only this confirmed session, using the updated password hash.
-                Auth::setUser($user);
-                $request->session()->regenerate(true);
+        $user = DB::transaction(function () use ($user, $data, $isSensitiveChange): User {
+            $current = User::lockForUpdate()->findOrFail($user->id);
+            abort_if($current->role !== $user->role || $current->is_active !== $user->is_active, 409, 'Hak akses berubah. Muat ulang halaman.');
+            $current->update($data);
+            $this->recordAccessChange($current, $user->role, $user->is_active);
+            if ($isSensitiveChange) {
+                $this->revokeUserSessions($current);
             }
+
+            return $current;
+        });
+
+        if ($isSensitiveChange && Auth::id() === $user->id) {
+            // Keep only this confirmed session, using the updated password hash.
+            Auth::setUser($user);
+            $request->session()->regenerate(true);
         }
 
         Log::info('security.user_updated', [
@@ -217,10 +250,15 @@ class UserController extends Controller
             || $user->returns()->exists()
             || $user->mutations()->exists()
             || $user->resolvedDamagedGoods()->exists()
+            || $user->hasFieldHistory()
         ) {
             // Menonaktifkan alih-alih menghapus agar integritas audit log terjaga
-            $user->update(['is_active' => false]);
-            $this->revokeUserSessions($user);
+            DB::transaction(function () use ($user): void {
+                $wasActive = $user->is_active;
+                $user->update(['is_active' => false]);
+                $this->recordAccessChange($user, $user->role, $wasActive);
+                $this->revokeUserSessions($user);
+            });
 
             Log::info('security.user_deactivated', [
                 'actor_id' => Auth::id(),
@@ -233,8 +271,11 @@ class UserController extends Controller
 
         $userId = $user->id;
         $userName = $user->name;
-        $this->revokeUserSessions($user);
-        $user->delete();
+        DB::transaction(function () use ($user): void {
+            $this->revokeUserSessions($user);
+            $user->delete();
+            $this->recordAccessChange($user, $user->role, $user->is_active);
+        });
         Cache::forget('nav.total_users_count');
 
         Log::info('security.user_deleted', [

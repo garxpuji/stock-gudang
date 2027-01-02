@@ -87,13 +87,13 @@ class TelegramBot
             'Pemohon — '.Str::squish($request->picked_up_by).' · '.Str::squish($request->recipient_department_or_team),
             'Keperluan — '.Str::squish($request->purpose),
             'SPK — '.($request->reference_ticket_no ? Str::squish($request->reference_ticket_no) : '—'),
-            'Diajukan oleh '.Str::squish($request->creator->name),
+            'Diajukan oleh '.Str::squish($request->creator?->name ?? $request->picked_up_by),
         ];
         if ($request->status !== $event->status) {
             array_unshift($lines, 'Riwayat permintaan · Status sekarang '.$request->status->label());
         }
         if ($event->status !== StockRequestStatus::PENDING) {
-            $lines[] = 'Diproses oleh '.Str::squish($event->actor->name);
+            $lines[] = 'Diproses oleh '.Str::squish($event->actor?->name ?? $request->picked_up_by);
         }
         if ($event->note) {
             $lines[] = ($event->status === StockRequestStatus::COMPLETED ? 'Bukti keluar — ' : 'Alasan — ').Str::squish($event->note);

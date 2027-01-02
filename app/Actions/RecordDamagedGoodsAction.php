@@ -11,6 +11,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Models\DamagedGood;
 use App\Models\Product;
 use App\Models\StockMutation;
+use App\Services\FieldLedger;
 use App\Services\StockSerials;
 use App\Services\TransactionCodeGenerator;
 use Carbon\Carbon;
@@ -52,6 +53,7 @@ class RecordDamagedGoodsAction
                 [$deductActive ? SerialStatus::AVAILABLE : SerialStatus::ISSUED],
                 allowNew: ! $deductActive,
             );
+            FieldLedger::assertNotTracked($serial);
             $sn = $serial?->serial_number;
             $mac = ! empty($data['mac_address']) ? trim($data['mac_address']) : $serial?->mac_address;
 

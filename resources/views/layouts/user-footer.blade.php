@@ -5,7 +5,7 @@
         </div>
         <div class="truncate min-w-0">
             <span class="text-sm font-semibold text-slate-900 block truncate">{{ Auth::user()?->name ?? 'Petugas Gudang' }}</span>
-            <span class="text-xs text-slate-600 block capitalize truncate">{{ str_replace('_', ' ', Auth::user()?->role ?? 'admin_gudang') }}</span>
+            <span class="text-xs text-slate-600 block capitalize truncate">{{ Auth::user()->role_label }}</span>
         </div>
     </div>
 

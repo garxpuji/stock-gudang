@@ -13,6 +13,8 @@ use App\Models\Product;
 use App\Models\ReturnTransaction;
 use App\Models\ReturnTransactionItem;
 use App\Models\StockMutation;
+use App\Services\FieldReconciliation;
+use App\Services\FieldReturns;
 use App\Services\StockSerials;
 use App\Services\TransactionCodeGenerator;
 use Carbon\Carbon;
@@ -32,6 +34,9 @@ class ProcessReturnAction
             $recipientType = ! empty($data['recipient_type'])
                 ? (is_string($data['recipient_type']) ? RecipientType::from($data['recipient_type']) : $data['recipient_type'])
                 : RecipientType::TEKNISI;
+
+            $returns = app(FieldReturns::class);
+            $technicianId = $returns->verify($data, $recipientType, $date);
 
             $transaction = ReturnTransaction::create([
                 'transaction_code' => $code,
@@ -62,6 +67,7 @@ class ProcessReturnAction
                 $previousDamagedStock = (float) $product->damaged_stock;
 
                 $serial = StockSerials::forUnit($product, $qty, $item['serial_number'] ?? null, [SerialStatus::ISSUED, SerialStatus::RMA]);
+                $debit = $returns->prepare($technicianId, $transaction, $product, $serial, $qty);
                 $sn = $serial?->serial_number;
                 $mac = ! empty($item['mac_address']) ? trim($item['mac_address']) : $serial?->mac_address;
 
@@ -170,6 +176,12 @@ class ProcessReturnAction
                         'remarks' => "Retur Barang RUSAK [{$code}] dari {$data['returned_by']} dialihkan ke Area Karantina Rusak ({$damageCategory->value})",
                     ]);
                 }
+                if ($debit) {
+                    DB::table('field_entries')->insert($debit + ['return_item_id' => $returnItem->id]);
+                }
+            }
+            if ($technicianId) {
+                app(FieldReconciliation::class)->matchReturns($technicianId);
             }
 
             return $transaction->load(['items.product.unit', 'receivedBy', 'originalStockOut']);

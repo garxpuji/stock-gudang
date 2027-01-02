@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Database\Seeders\UserSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class UserControllerTest extends TestCase
@@ -222,6 +224,99 @@ class UserControllerTest extends TestCase
 
         $responseUpdate->assertSessionHasErrors('current_password');
         $this->assertEquals('admin_gudang', $targetUser->fresh()->role);
+    }
+
+    #[TestWith(['auditor', 'field.index'])]
+    #[TestWith(['supervisor', 'field.index'])]
+    #[TestWith(['manajemen', 'field.index'])]
+    #[TestWith(['admin_integrasi', 'field-master.index'])]
+    public function test_field_roles_land_on_their_own_screen_and_cannot_use_warehouse_routes(string $role, string $home): void
+    {
+        $user = User::factory()->create(['role' => $role]);
+        $this->withSession(['url.intended' => route('products.index')])->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirectToRoute($home)->assertSessionMissing('url.intended');
+
+        $this->get(route('login'))->assertRedirectToRoute($home);
+        $this->get(route('dashboard'))->assertRedirectToRoute($home);
+        $this->get('/dashboard')->assertRedirectToRoute($home);
+        $this->get(route('products.index'))->assertForbidden();
+        $this->post(route('stock-requests.store'))->assertForbidden();
+        $this->post(route('field-master.groups.store'))->assertForbidden();
+        $this->post(route('users.store'))->assertForbidden();
+
+        $response = $this->get(route($home))->assertOk()
+            ->assertDontSee(route('products.index'))->assertDontSee(route('stock-in.create'))
+            ->assertDontSee(route('stock-requests.index'))->assertDontSee(route('returns.index'))
+            ->assertDontSee('Dashboard Logistik')->assertSee(route('logout'));
+
+        if ($role === 'admin_integrasi') {
+            $response->assertSee('Teknisi dan limit')->assertDontSee('Saldo dan pemakaian')->assertDontSee('Audit Barang');
+            $this->get(route('field.index'))->assertForbidden();
+            $this->get(route('field-audits.index'))->assertForbidden();
+        } else {
+            $response->assertSee('Saldo dan pemakaian')->assertSee('Audit Barang')->assertDontSee('Teknisi dan limit');
+            $this->get(route('field-master.index'))->assertForbidden();
+            $this->get(route('field-audits.index'))->assertOk();
+        }
+    }
+
+    public function test_staff_see_recoveries_but_not_audit_or_limit_management(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff_gudang']);
+        $this->actingAs($staff)->get(route('dashboard'))->assertOk()
+            ->assertSee(route('field.recoveries'))->assertDontSee(route('field-audits.index'))
+            ->assertDontSee(route('field-master.index'));
+        $this->get(route('field-audits.index'))->assertForbidden();
+        $this->get(route('field-master.index'))->assertForbidden();
+        $this->get(route('field.index'))->assertForbidden();
+    }
+
+    public function test_superadmin_can_grant_and_change_field_roles_with_auditable_history(): void
+    {
+        $this->actingAs($this->admin);
+        $form = $this->get(route('users.create'))->assertOk();
+        foreach (['auditor', 'supervisor', 'manajemen', 'admin_integrasi'] as $role) {
+            $form->assertSee('value="'.$role.'"', false);
+            $this->post(route('users.store'), [
+                'name' => 'Pengguna '.$role,
+                'email' => $role.'@example.com',
+                'role' => $role,
+                'password' => 'Secret12345',
+                'password_confirmation' => 'Secret12345',
+                'current_password' => 'password',
+            ])->assertSessionHasNoErrors()->assertRedirectToRoute('users.index');
+            $this->assertDatabaseHas('users', ['email' => $role.'@example.com', 'role' => $role]);
+        }
+        $this->get(route('users.index', ['role' => 'auditor']))->assertSee('auditor@example.com')->assertDontSee('supervisor@example.com');
+        $target = User::where('email', 'auditor@example.com')->firstOrFail();
+        $payload = ['name' => $target->name, 'email' => $target->email, 'role' => 'supervisor'];
+        $this->put(route('users.update', $target), $payload)->assertSessionHasErrors('current_password');
+        $this->assertSame('auditor', $target->fresh()->role);
+        $this->put(route('users.update', $target), $payload + ['current_password' => 'password'])->assertSessionHasNoErrors();
+        $this->assertSame('supervisor', $target->fresh()->role);
+
+        $entries = DB::table('field_logs')->where('actor_id', $this->admin->id)
+            ->where('action', 'ROLE_CHANGED')->orderBy('id')->pluck('details');
+        $this->assertCount(5, $entries);
+        $change = json_decode($entries->last(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($target->id, $change['target_user_id']);
+        $this->assertSame('auditor', $change['old_role']);
+        $this->assertSame('supervisor', $change['new_role']);
+        $this->assertStringNotContainsString('password', $entries->implode(''));
+    }
+
+    public function test_an_account_with_field_activity_is_deactivated_instead_of_deleted(): void
+    {
+        $auditor = User::factory()->create(['role' => 'auditor']);
+        DB::table('field_logs')->insert(['actor_id' => $auditor->id, 'action' => 'EXPORT', 'details' => '{}']);
+        $this->actingAs($this->admin)->delete(route('users.destroy', $auditor), [
+            'current_password' => 'password',
+        ])->assertRedirectToRoute('users.index');
+        $this->assertFalse($auditor->fresh()->is_active);
+        $this->assertDatabaseHas('field_logs', ['actor_id' => $auditor->id, 'action' => 'EXPORT']);
+        $this->assertDatabaseHas('field_logs', ['actor_id' => $this->admin->id, 'action' => 'ACCOUNT_STATUS_CHANGED']);
     }
 
     public function test_superadmin_can_create_staff_gudang_user(): void

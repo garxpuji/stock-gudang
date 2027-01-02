@@ -13,7 +13,7 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('dashboard');
+            return redirect()->route(Auth::user()->homeRoute());
         }
 
         return view('auth.login');
@@ -39,6 +39,13 @@ class AuthController extends Controller
                 'ip' => $request->ip(),
             ]);
 
+            $user = $request->user();
+            if (! $user->canAccessWarehouse()) {
+                $request->session()->forget('url.intended');
+
+                return redirect()->route($user->homeRoute());
+            }
+
             return redirect()->intended(route('dashboard'))
                 ->with('success', 'Selamat datang di Sistem Logistik & Inventaris Gudang Gayuh Media Informatika.');
         }
@@ -49,7 +56,7 @@ class AuthController extends Controller
         ]);
 
         return back()->withErrors([
-            'email' => 'Email atau kata sandi tidak cocok, atau akun petugas gudang sedang dinonaktifkan.',
+            'email' => 'Email atau kata sandi tidak cocok, atau akun sedang dinonaktifkan.',
         ])->onlyInput('email');
     }
 

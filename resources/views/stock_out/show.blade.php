@@ -6,7 +6,7 @@
 <div class="max-w-4xl mx-auto space-y-6">
 
     <!-- TOP ACTIONS -->
-    <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200">
         <div>
             <div class="flex items-center gap-2 text-xs text-slate-500 mb-1">
                 <a href="{{ route('stock-out.index') }}" class="hover:text-emerald-600">Riwayat Outbound</a>
@@ -16,7 +16,10 @@
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Detail Pengeluaran Barang</h1>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @if ($stockOut->stockRequest?->technician_id && auth()->user()->canViewFieldInventory())
+                <a class="field-secondary" href="{{ route('field.journal', ['q' => $stockOut->transaction_code]) }}">Telusuri pemakaian</a>
+            @endif
             <a href="{{ route('stock-out.print', $stockOut) }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white font-semibold text-sm shadow-xs transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                 <span>Cetak Dokumen Resmi</span>
@@ -53,7 +56,7 @@
         @if($stockOut->stockRequest)
             <div class="text-sm text-slate-700">
                 <a class="font-mono font-semibold text-emerald-800 hover:underline" href="{{ route('stock-requests.show', $stockOut->stockRequest) }}">{{ $stockOut->stockRequest->code }}</a>
-                · Diajukan oleh {{ $stockOut->stockRequest->creator->name }} · Disetujui oleh {{ $stockOut->stockRequest->reviewer->name }}
+                · Diajukan oleh {{ $stockOut->stockRequest->creator?->name ?? $stockOut->picked_up_by }} · Disetujui oleh {{ $stockOut->stockRequest->reviewer->name }}
             </div>
         @endif
 
@@ -62,6 +65,9 @@
             <div>
                 <span class="text-xs text-slate-400 block font-semibold uppercase tracking-wider">Yang Mengambil Secara Fisik:</span>
                 <span class="font-bold text-slate-900 text-base block mt-0.5">{{ $stockOut->picked_up_by }}</span>
+                @if($stockOut->stockRequest?->technician_code)
+                    <span class="font-mono text-slate-700 break-all">{{ $stockOut->stockRequest->technician_code }}</span>
+                @endif
                 <span class="text-xs text-slate-600 block mt-0.5">{{ $stockOut->recipient_department_or_team }}</span>
                 @if($stockOut->recipient_phone)
                     <span class="text-xs text-slate-500 font-mono block mt-0.5">Kontak: {{ $stockOut->recipient_phone }}</span>

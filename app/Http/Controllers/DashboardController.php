@@ -18,13 +18,18 @@ use App\Models\Tool;
 use App\Models\ToolAudit;
 use App\Models\ToolAuditItem;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if (! $request->user()->canAccessWarehouse()) {
+            return redirect()->route($request->user()->homeRoute());
+        }
+
         $startOfMonth = Carbon::now()->startOfMonth();
         $requestCounts = StockRequest::whereIn('status', ['PENDING', 'APPROVED'])
             ->selectRaw('status, count(*) as total')->groupBy('status')->toBase()->pluck('total', 'status');

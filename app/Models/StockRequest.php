@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class StockRequest extends Model
@@ -33,12 +34,19 @@ class StockRequest extends Model
     }
 
     /** Recheck membership under the same transaction as the workflow transition. */
-    public function verifyRecipient(): void
+    public function verifyRecipient(?array $productIds = null): void
     {
         if ($this->recipient_type === RecipientType::KARYAWAN) {
             $this->technician_team_id = null;
 
             return;
+        }
+
+        if (DB::table('field_group_products')->whereIn('product_id', $productIds ?? $this->items->pluck('product_id'))
+            ->orderBy('product_id')->lockForUpdate()->first()) {
+            throw ValidationException::withMessages([
+                'items' => 'Barang dengan batas pribadi harus diajukan oleh teknisi melalui Form PSB atau Central Ticketing.',
+            ]);
         }
 
         if (! $this->technician_team_id && $this->status !== StockRequestStatus::DRAFT) {
@@ -86,10 +94,18 @@ class StockRequest extends Model
         return $this->hasOne(StockOutTransaction::class);
     }
 
-    public function record(User $actor, ?string $note = null): void
+    public function record(?User $actor, ?string $note = null): void
     {
+        if (! $actor && (! $this->field_account_id || $this->status !== StockRequestStatus::PENDING)) {
+            throw new \LogicException('Aktor permintaan tidak tersedia.');
+        }
         $this->save();
-        $log = $this->logs()->create(['user_id' => $actor->id, 'status' => $this->status, 'note' => $note]);
+        $log = $this->logs()->create([
+            'user_id' => $actor?->id,
+            'field_account_id' => $actor ? null : $this->field_account_id,
+            'status' => $this->status,
+            'note' => $note,
+        ]);
         if ($this->submitted_at !== null) {
             TelegramNotificationLog::enqueue($log);
         }
@@ -104,14 +120,15 @@ class StockRequest extends Model
     public function canReview(User $user): bool
     {
         return $this->status === StockRequestStatus::PENDING && $user->isAdminGudang()
-            && $this->created_by !== $user->id;
+            && $this->created_by !== $user->id && $this->requester_user_id !== $user->id
+            && (! $this->technician_id || ! DB::table('field_technicians')->where('id', $this->technician_id)->where('user_id', $user->id)->exists());
     }
 
     public function canCancel(User $user): bool
     {
         return match ($this->status) {
             StockRequestStatus::DRAFT => $this->canEdit($user),
-            StockRequestStatus::PENDING => $this->created_by === $user->id,
+            StockRequestStatus::PENDING => $this->created_by === $user->id || ($this->technician_id && $user->isAdminGudang()),
             StockRequestStatus::APPROVED => $this->created_by === $user->id || $user->isAdminGudang(),
             default => false,
         };

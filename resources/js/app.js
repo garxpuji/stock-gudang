@@ -37,3 +37,24 @@ Alpine.data('reportMenu', () => ({
 }));
 Alpine.start();
 initSearchableSelects();
+
+const fieldModule = document.querySelector('.field-module');
+if (fieldModule) {
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.className = 'field-loading';
+    fieldModule.prepend(status);
+    fieldModule.addEventListener('submit', (event) => {
+        if (event.defaultPrevented) return;
+        if (event.target.getAttribute('aria-busy') === 'true') {
+            event.preventDefault();
+            return;
+        }
+        event.target.setAttribute('aria-busy', 'true');
+        status.textContent = event.target.method === 'get' ? 'Memuat data…' : 'Menyimpan perubahan…';
+    });
+    window.addEventListener('pageshow', () => {
+        status.textContent = '';
+        fieldModule.querySelectorAll('form[aria-busy]').forEach(form => form.removeAttribute('aria-busy'));
+    });
+}

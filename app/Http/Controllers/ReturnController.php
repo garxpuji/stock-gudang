@@ -9,12 +9,13 @@ use App\Models\DocumentSetting;
 use App\Models\Product;
 use App\Models\ReturnTransaction;
 use App\Models\StockOutTransaction;
-use App\Models\TechnicianTeam;
+use App\Services\FieldReturns;
 use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -68,15 +69,13 @@ class ReturnController extends Controller
     public function create(Request $request): View
     {
         $products = Product::with(['unit', 'category'])->orderBy('name')->get();
-        $recentOutbounds = StockOutTransaction::latest('transaction_date')->take(20)->get();
-
-        // Optional pre-select from outbound reference
-        $selectedOutbound = null;
-        if ($request->filled('outbound_id')) {
-            $selectedOutbound = StockOutTransaction::with('items.product')->find($request->input('outbound_id'));
-        }
-
-        $returners = TechnicianTeam::activeReturnerNames();
+        $selectedOutbound = StockOutTransaction::find($request->integer('outbound_id'));
+        $recentOutbounds = StockOutTransaction::whereIn('id', DB::table('stock_out_items as i')
+            ->join('field_entries as e', 'e.stock_out_item_id', '=', 'i.id')
+            ->select('i.stock_out_transaction_id')->groupBy('i.stock_out_transaction_id', 'i.id')->havingRaw('SUM(e.qty) > 0'))
+            ->orWhereKey($selectedOutbound?->id ?? 0)
+            ->latest('transaction_date')->get(['id', 'transaction_code', 'picked_up_by']);
+        $returners = FieldReturns::names();
 
         return view('returns.create', compact('returners', 'products', 'recentOutbounds', 'selectedOutbound'));
     }
