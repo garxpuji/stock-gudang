@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\DamageCategory;
 use App\Enums\QcStatus;
 use App\Enums\RecipientType;
+use App\Models\TechnicianTeam;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +19,7 @@ class StoreReturnRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'returned_by' => 'required|string|max:255',
+            'returned_by' => ['required', 'string', 'max:255', Rule::in(TechnicianTeam::activeReturnerNames())],
             'returned_by_contact' => 'nullable|string|max:100',
             'recipient_type' => ['required', Rule::enum(RecipientType::class)],
             'original_stock_out_id' => 'nullable|exists:stock_out_transactions,id',
@@ -43,7 +44,8 @@ class StoreReturnRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'returned_by.required' => 'Nama lengkap teknisi / karyawan yang menyerahkan fisik retur wajib diisi.',
+            'returned_by.required' => 'Pilih nama pengembali.',
+            'returned_by.in' => 'Pilih pengembali dari tim teknisi aktif.',
             'return_category.required' => 'Kategori retur (Sisa Material / Dismantle / Pengembalian Alat) wajib dipilih.',
             'items.required' => 'Daftar barang kembali wajib diisi minimal 1 item.',
             'items.*.qc_status.required' => 'Status inspeksi QC (Baik / Rusak) wajib ditentukan untuk setiap item.',

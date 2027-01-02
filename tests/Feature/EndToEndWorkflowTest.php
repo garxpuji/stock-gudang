@@ -172,7 +172,7 @@ class EndToEndWorkflowTest extends TestCase
 
         // 5. STEP 5: Transaksi Retur & Inspeksi QC (1 Baik Restock, 1 Rusak Karantina)
         $returnPayload = [
-            'returned_by' => 'Rian Hidayat (Teknisi Lapangan)',
+            'returned_by' => 'Rian Hidayat',
             'recipient_type' => RecipientType::TEKNISI->value,
             'return_category' => 'Dismantle / Pembatalan PSB Pelanggan',
             'reference_ticket_no' => 'TICK-PSB-2026-001',

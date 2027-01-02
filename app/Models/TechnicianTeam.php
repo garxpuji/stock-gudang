@@ -46,6 +46,15 @@ class TechnicianTeam extends Model
             ->values()->all();
     }
 
+    public static function activeReturnerNames(): array
+    {
+        return self::active()->orderBy('id')->get(['leader_name', 'members'])
+            ->flatMap(fn (self $team) => $team->pickupNames())
+            ->uniqueStrict(fn (string $name) => Str::lower($name))
+            ->sort(SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()->all();
+    }
+
     public function stockRequests(): HasMany
     {
         return $this->hasMany(StockRequest::class);

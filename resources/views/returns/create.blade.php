@@ -35,7 +35,15 @@
                     <label for="returned_by" class="block text-xs font-bold text-slate-700 mb-1">
                         Nama Pengembali <span class="text-rose-600">*</span>
                     </label>
-                    <input type="text" name="returned_by" id="returned_by" value="{{ old('returned_by') }}" placeholder="Nama teknisi atau staf" required class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
+                    <select name="returned_by" id="returned_by" required class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 min-h-[44px]">
+                        <option value="">{{ empty($returners) ? 'Belum ada teknisi aktif' : '-- Pilih Teknisi --' }}</option>
+                        @foreach ($returners as $name)
+                            <option value="{{ $name }}" @selected(old('returned_by') === $name)>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                    @error('returned_by')
+                        <p class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div>

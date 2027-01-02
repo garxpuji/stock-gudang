@@ -163,8 +163,13 @@ class HttpControllersTest extends TestCase
     {
         $product = Product::where('sku', 'ONT-HW-HG8546M')->firstOrFail();
 
-        // 1. Render create form
+        TechnicianTeam::factory()->create(['leader_name' => 'Koordinator Uji', 'members' => 'Eko Saputra; Budi Uji']);
+        TechnicianTeam::factory()->create(['leader_name' => 'Nonaktif Uji', 'is_active' => false]);
         $responseCreate = $this->actingAs($this->admin)->get(route('returns.create'));
+        $responseCreate->assertSee('<select name="returned_by"', false)
+            ->assertSee('Koordinator Uji')->assertSee('Eko Saputra')->assertDontSee('Nonaktif Uji');
+        $this->post(route('returns.store'), ['returned_by' => 'Nonaktif Uji'])
+            ->assertSessionHasErrors('returned_by');
         $responseCreate->assertStatus(200);
         $responseCreate->assertSee('Form Pengembalian Barang', false);
 
@@ -209,6 +214,7 @@ class HttpControllersTest extends TestCase
         $product = Product::where('sku', 'ONT-ZTE-F609')->firstOrFail();
         $availableSerial = $product->availableSerials()->firstOrFail();
         $initialStock = $product->stock;
+        TechnicianTeam::factory()->create(['leader_name' => 'Teknisi Uji']);
         $payload = [
             'returned_by' => 'Teknisi Uji',
             'recipient_type' => RecipientType::TEKNISI->value,

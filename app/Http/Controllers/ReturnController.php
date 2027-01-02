@@ -9,6 +9,7 @@ use App\Models\DocumentSetting;
 use App\Models\Product;
 use App\Models\ReturnTransaction;
 use App\Models\StockOutTransaction;
+use App\Models\TechnicianTeam;
 use App\Support\SqlLike;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -75,7 +76,9 @@ class ReturnController extends Controller
             $selectedOutbound = StockOutTransaction::with('items.product')->find($request->input('outbound_id'));
         }
 
-        return view('returns.create', compact('products', 'recentOutbounds', 'selectedOutbound'));
+        $returners = TechnicianTeam::activeReturnerNames();
+
+        return view('returns.create', compact('returners', 'products', 'recentOutbounds', 'selectedOutbound'));
     }
 
     public function store(StoreReturnRequest $request, ProcessReturnAction $action): RedirectResponse
